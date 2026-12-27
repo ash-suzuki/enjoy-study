@@ -1,0 +1,11 @@
+{
+  "name": "天の学校",
+  "short_name": "天の学校",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "theme_color": "#faf6ff",
+  "background_color": "#efeaff",
+  "icons": [
+    { "src": "assets/icon.png", "sizes": "320x320", "type": "image/png" }
+  ]
+}
