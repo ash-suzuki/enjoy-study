@@ -9,16 +9,16 @@ for (const el of document.querySelectorAll("[data-text]"))
   el.innerHTML = jp(el.dataset.text);
 const labels = [
   "かみかざり",
-  "いしょう",
+  "ドレス",
   "うでかざり",
-  "あしもと",
+  "くつ",
   "つえ",
   "ランプ",
   "いす",
   "つくえ",
 ];
-for (const [i, label] of labels.entries())
-  if (kinds[i] !== "wand") byId("example").add(new Option(label, kinds[i]));
+for (const kind of [...wardrobeOrder, "small", "medium", "large"])
+  byId("example").add(new Option(labels[kinds.indexOf(kind)], kind));
 byId("style").add(new Option("無属性（むぞくせい）", -1));
 for (const [i, name] of themes.entries())
   byId("style").add(new Option(name, i));

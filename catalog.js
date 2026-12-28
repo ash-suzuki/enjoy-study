@@ -3,7 +3,8 @@ const series = ["cute", "cool", "natural", "pop"],
   themes = ["キュート", "クール", "ナチュラル", "ポップ"],
   slots = ["head", "outfit", "wrist", "shoes"],
   layers = ["shoes", "outfit", "wrist", "head"],
-  prices = {
+  wardrobeOrder = ["wrist", "head", "shoes", "outfit"],
+  legacyPrices = {
     head: 128,
     outfit: 256,
     wrist: 128,
@@ -13,13 +14,24 @@ const series = ["cute", "cool", "natural", "pop"],
     medium: 384,
     large: 768,
   },
+  // Base price counts other jewels at 1 and a matching jewel at 2.
+  prices = {
+    ...legacyPrices,
+    wrist: 128,
+    head: 256,
+    shoes: 512,
+    outfit: 1024,
+    wand: 768,
+  },
+  itemPrices = { plant: 64, lamp: 192, grimoire: 320, desk: 1536, sofa: 2560 },
+  priceOf = (item) => itemPrices[item.shape] ?? prices[item.kind],
   limits = { small: 3, medium: 2, large: 1 },
   kinds = Object.keys(prices),
   partLabels = [
     "髪飾[かみかざ]り",
-    "衣装[いしょう]",
+    "ドレス",
     "腕飾[うでかざ]り",
-    "足元[あしもと]",
+    "靴[くつ]",
     "杖[つえ]",
     "小型[こがた]",
     "中型[ちゅうがた]",
@@ -73,12 +85,11 @@ const designNames = {
     "太陽[たいよう]の 杖[つえ]",
   ],
 };
-// Fixed furnishings are registered to the background. Only floor and wall
-// objects use free positioning. Lights and plants can also sit on the desk.
+// Keep retired shapes for old receipts only. Free placement is for add-ons.
 const furniture = {
-  grimoire: ["魔導書[まどうしょ]", "small", 132, 93, "table"],
-  lamp: ["ランプ", "small", 124, 167, "floor"],
-  plant: ["花[はな]の 鉢[はち]", "small", 132, 140, "floor"],
+  grimoire: ["魔導書[まどうしょ]", "small", 464, 371, "table"],
+  lamp: ["ランプ", "small", 332, 455, "table"],
+  plant: ["花[はな]の 鉢[はち]", "small", 359, 376, "table"],
   desk: ["テーブル", "large", 500, 380, "desk"],
   chair: ["椅子[いす]", "medium", 225, 340, "floor"],
   book: ["本棚[ほんだな]", "medium", 345, 510, "book"],
@@ -88,8 +99,8 @@ const furniture = {
   sofa: ["ソファ", "large", 588, 356, "sofa"],
 };
 const tableSlots = ["left", "center", "right"],
-  fixedSlots = ["desk", "sofa", "book", "bed", "wand"],
-  onTable = (it) => ["lamp", "plant", "grimoire"].includes(it?.shape),
+  fixedSlots = ["desk", "sofa", "wand"],
+  onTable = (it) => it?.surface === "table",
   allowedAt = (it, key) =>
     tableSlots.includes(key)
       ? onTable(it)
@@ -103,6 +114,11 @@ function coreCatalog() {
   const items = new Map();
   function add(id, i, kind, name, source, variant = 0, shape = null) {
     const it = { id, i, kind, name, source, variant, shape };
+    if (
+      source === "shop" &&
+      (variant || (shape && !Object.hasOwn(itemPrices, shape)))
+    )
+      it.disabled = true;
     if (shape) {
       const [, size, width, height, surface] = furniture[shape];
       Object.assign(it, {
@@ -111,7 +127,7 @@ function coreCatalog() {
         height,
         surface,
         src: artFile(
-          fixedSlots.includes(surface)
+          ["desk", "sofa", "book", "bed"].includes(surface)
             ? "replace-" + shape + (i ? "-" + i : "")
             : shape,
         ),
@@ -206,15 +222,15 @@ function coreCatalog() {
           } else {
             const shape =
               a === 2
-                ? ["lamp", "book", "sofa", "bed", "picture"][j - 2]
+                ? ["lamp", "grimoire", "sofa", "desk", "plant"][j - 2]
                 : [
-                    "picture",
-                    "clock",
-                    "book",
+                    "grimoire",
+                    "lamp",
+                    "plant",
                     "desk",
                     "plant",
                     "lamp",
-                    "chair",
+                    "grimoire",
                     "sofa",
                   ][a - 5];
             const title =
@@ -294,7 +310,7 @@ function autoPay(item, balances) {
         .filter((i) => i !== item.i)
         .sort((a, b) => balances[b] - balances[a] || a - b),
     ];
-  let left = prices[item.kind];
+  let left = priceOf(item);
   for (const i of order) {
     const weight = i === item.i ? 2 : 1;
     payment[i] = Math.min(balances[i], left / weight);
@@ -302,17 +318,16 @@ function autoPay(item, balances) {
   }
   return payment;
 }
-const due = (item, values) =>
-  prices[item.kind] -
-  values.reduce((s, n, i) => s + n * (i === item.i ? 2 : 1), 0);
-function canPay(item, values, balances) {
+const due = (item, values, price = priceOf(item)) =>
+  price - values.reduce((s, n, i) => s + n * (i === item.i ? 2 : 1), 0);
+function canPay(item, values, balances, price) {
   return (
     Array.isArray(values) &&
     values.length === 4 &&
     values.every(
       (v, i) => Number.isSafeInteger(v) && v >= 0 && v <= balances[i],
     ) &&
-    due(item, values) === 0
+    due(item, values, price) === 0
   );
 }
 function buy(u, item, pay, ticket) {
@@ -328,7 +343,13 @@ function buy(u, item, pay, ticket) {
   if (receipts.some((t) => t.id === ticket)) return false;
   u.coins = u.coins.map((n, i) => n - pay[i]);
   u.owned.push(item.id);
-  receipts.push({ id: ticket, when: Date.now(), item: item.id, pay: [...pay] });
+  receipts.push({
+    version: 2,
+    id: ticket,
+    when: Date.now(),
+    item: item.id,
+    pay: [...pay],
+  });
   return true;
 }
 function constrain(item, x, y) {
@@ -396,7 +417,7 @@ function upgradeRoom(u) {
   const old = u.dress;
   const classic = old && Object.hasOwn(old, "top");
   const oldItems = !u.roomVersion && (u.decor || []).length;
-  if (!classic && !oldItems) return false;
+  if (!classic && !oldItems) return retirePlacements(u);
   requireValid(
     u.roomVersion === undefined &&
       u.classic === undefined &&
@@ -466,7 +487,28 @@ function upgradeRoom(u) {
     });
   }
   u.roomVersion = 2;
+  retirePlacements(u);
   return true;
+}
+// Retain ownership, payment history and learning data when retiring wall/floor
+// positions or the two background-only replacements from earlier room saves.
+function retirePlacements(u) {
+  let changed = false;
+  for (const key of ["book", "bed"]) {
+    if (u.display && Object.hasOwn(u.display, key)) {
+      delete u.display[key];
+      changed = true;
+    }
+  }
+  if (Array.isArray(u.decor) && u.decor.length) {
+    const all = catalog(u);
+    const keep = u.decor.filter((f) => !all.get(f.item)?.shape);
+    if (keep.length !== u.decor.length) {
+      u.decor = keep;
+      changed = true;
+    }
+  }
+  return changed;
 }
 function validateInventory(u) {
   const check = (ok) => {
@@ -512,10 +554,12 @@ function validateInventory(u) {
         !tickets.has(t.id) &&
         typeof t.id === "string" &&
         Number.isSafeInteger(t.when) &&
+        (t.version === undefined || t.version === 2) &&
         canPay(
           it,
           t.pay,
           u.coins.map(() => Number.MAX_SAFE_INTEGER),
+          t.version === 2 ? priceOf(it) : legacyPrices[it.kind],
         ),
     );
     purchased.add(t.item);

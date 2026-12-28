@@ -285,7 +285,7 @@ function home() {
           ),
         )
         .join("") +
-      "</div>" +
+      '</div><div class="home-actions">' +
       btn(
         "start",
         jp("始[はじ]める") +
@@ -295,9 +295,13 @@ function home() {
           "</small>",
         "primary launch",
       ) +
-      "<nav>" +
+      btn(
+        "room",
+        '<img src="assets/menu/door.webp" alt="">' + jp("部屋[へや]"),
+        "room-entry",
+      ) +
+      "</div><nav>" +
       btn("history", jp("記録[きろく]・復習[ふくしゅう]")) +
-      btn("room", jp("部屋[へや]")) +
       btn("awards", logo) +
       '</nav></section><small id="offline"></small></div>',
     "home",
@@ -1216,7 +1220,8 @@ function awardText(name) {
     うでかざり: "腕飾[うでかざ]り",
     あしもと: "足元[あしもと]",
     きねん: "記念[きねん]",
-    ほんだな: "本棚[ほんだな]",
+    まどうしょ: "魔導書[まどうしょ]",
+    はなのはち: "花[はな]の 鉢[はち]",
     へや: "部屋[へや]",
     れんぞく: "連続[れんぞく]",
     かみかざり: "髪[かみ]飾[かざ]り",
@@ -1402,8 +1407,7 @@ async function action(a, k) {
     case "rt":
     case "ledger":
     case "selectItem":
-    case "starter":
-    case "closet":
+    case "part":
     case "quickShop":
     case "mount":
     case "unmount":

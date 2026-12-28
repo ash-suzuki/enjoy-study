@@ -93,8 +93,6 @@ const roomPos = (item, f) =>
 const roomPatches = {
   desk: [16, 698, 466, 353],
   sofa: [37, 376, 531, 322],
-  book: [956, 143, 210, 507],
-  bed: [1150, 373, 298, 433],
 };
 const tableCenters = [
   [146, 852],
@@ -149,16 +147,22 @@ function displayHTML(all, display, editable = false, highlight = "") {
   tableSlots.forEach((slot, i) => {
     const it = all.get(display[slot]);
     if (!it) return;
-    const w = it.shape === "grimoire" ? 144 : it.shape === "lamp" ? 106 : 108;
+    // Coordinates are the centres of the footprints, not the lower edges
+    // of the image. The book touches the table at its two front feet.
+    const [x, y] = tableCenters[i];
+    const [width, contact] = {
+      grimoire: [118, 0.945],
+      lamp: [92, 0.915],
+      plant: [101, 0.94],
+    }[it.shape];
+    const horizon = 395;
+    const w = (width * (y - horizon)) / (tableCenters[1][1] - horizon);
     const h = (w * it.height) / it.width;
     html += element(
       slot,
       itemArt(it),
-      roomPos(
-        { width: w, height: h },
-        { x: tableCenters[i][0] - w / 2, y: tableCenters[i][1] - h },
-      ),
-      "prop",
+      roomPos({ width: w, height: h }, { x: x - w / 2, y: y - h * contact }),
+      "prop " + it.shape,
     );
   });
   const wand = all.get(display.wand);

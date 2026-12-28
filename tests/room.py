@@ -86,8 +86,8 @@ with sync_playwright() as pw:
     page.wait_for_selector(".launch")
     assert page.evaluate("""() => {
       const all=[...coreCatalog().values()];
-      return ["starter","shop","award"].map(source=>all.filter(it=>!it.alias && it.source===source).length);
-    }""") == [4, 100, 124]
+      return ["starter","shop","award"].map(source=>all.filter(it=>!it.disabled && it.source===source).length);
+    }""") == [4, 40, 124]
     assert page.evaluate("""() => {
       const user=profile("test"), run={badges:[],bonus:zeros()};
       axes.forEach((_,i)=>marks.forEach(m=>{user.stats[i]=m-1;count(user,run,i)}));
@@ -111,15 +111,88 @@ with sync_playwright() as pw:
                 &&data.player.dress.outfit===starterId("outfit",3);
     }""")
     click("room")
+    assert page.locator(".room-dock img").count() == 3 and not page.locator(".wardrobe").count()
+    assert page.evaluate("""async () => {
+        await Promise.all([...document.querySelectorAll('.room-dock img')].map(img=>img.decode()));
+        const all=cardsFor("shop","all",-1);
+        return all.every(it=>!it.width || ["wand","table","desk","sofa"].includes(it.surface))
+          && [...studio.all.values()].every(it=>it.source!=="award"||!it.width||allowedAt(it,onTable(it)?"left":it.surface))
+          && all.filter((it,i)=>i%4===0).map(it=>priceOf(it)/2).join(",")==="64,128,256,512,384,32,96,160,768,1280";
+    }""")
+    # Sample each contact patch in the shared usable ellipse, inside the
+    # painted border of both table designs. Check adjacent artwork too.
+    assert page.evaluate("""() => {
+        const holder=document.createElement("div"), all=studio.all;
+        const types=["plant","grimoire","lamp"];
+        const contacts={
+          plant:[[.3,.94],[.7,.94],[.5,1]],
+          lamp:[[.22,.915],[.78,.915],[.5,1]],
+          grimoire:[[.18,.93],[.71,.99]],
+        };
+        for(const variant of [null,...series]) {
+          for(let n=0;n<27;n++){
+            const display=variant?{desk:"core/shop-desk/"+variant}:{};
+            tableSlots.forEach((slot,i)=>{
+              const shape=types[Math.floor(n/3**i)%3];
+              display[slot]="core/shop-"+shape+"/"+(variant||"cute");
+            });
+            holder.innerHTML=displayHTML(all,display);
+            const props=holder.querySelectorAll(".prop");
+            if(props.length!==3)return false;
+            let end=0;
+            for(const [i,el] of props.entries()){
+              const shape=all.get(display[tableSlots[i]]).shape;
+              const x=parseFloat(el.style.left)*16, y=parseFloat(el.style.top)*12;
+              const w=parseFloat(el.style.width)*16, h=parseFloat(el.style.height)*12;
+              if(x<end+5)return false;
+              end=x+w;
+              for(const [u,v] of contacts[shape]){
+                const dx=x+u*w-280, dy=y+v*h-840+0.045*dx;
+                if((dx/198)**2+(dy/40)**2>=1)return false;
+              }
+            }
+          }
+        }
+        return true;
+    }""")
+    print("5 tables × 27 combinations of props within the tabletop, no overlap")
+    click("zoom")
+    assert page.evaluate("studio.zoom")
+    click("rt:dress")
+    assert page.evaluate("!studio.zoom")
+    click("rt:close")
+    assert page.locator(".room-dock").is_visible()
+    click("rt:dress")
+    parts=["wrist","head","shoes","outfit"]
+    assert page.locator('[role="tab"]').evaluate_all("els=>els.map(e=>e.dataset.act)") == ["part:"+part for part in parts]
+    assert page.locator('[role="tab"]').evaluate_all("""els=>els.map(el=>{
+        const copy=el.cloneNode(true);
+        copy.querySelectorAll("rt,.sr").forEach(e=>e.remove());
+        return copy.textContent;
+    })""")==["腕飾り","髪飾り","靴","服"]
+    assert not page.locator('#themes,#kinds,[data-act^="starter:"]').count()
     for width,height in [(320,568),(768,1024),(844,390),(1366,768),(390,844)]:
         page.set_viewport_size({"width":width,"height":height})
+        page.evaluate("new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done)))")
         assert page.evaluate("""()=>{
             const box=document.documentElement;
-            const tiles=[...document.querySelectorAll('.swatch')];
-            return box.scrollHeight===innerHeight&&box.scrollWidth===innerWidth&&tiles.length===20&&
-                tiles.every(el=>el.clientWidth>=40&&el.clientHeight>=40);
+            const tabs=[...document.querySelectorAll('[role="tab"]')];
+            const cards=[...document.querySelectorAll('.garment')];
+            return box.scrollHeight===innerHeight && box.scrollWidth===innerWidth &&
+                !app.scrollTop && !app.scrollLeft && tabs.length===4 && cards.length===6 &&
+                [...tabs,...cards].every(el=>el.clientWidth>=40 && el.clientHeight>=40 &&
+                    el.scrollWidth<=el.clientWidth+1 && el.scrollHeight<=el.clientHeight+1);
         }"""),(width,height)
+    act("part:wrist").focus()
+    for key,part in [("ArrowRight","head"),("End","outfit"),("ArrowRight","wrist"),("ArrowLeft","outfit"),("Home","wrist")]:
+        page.keyboard.press(key)
+        page.wait_for_function("!busy")
+        assert act("part:"+part).get_attribute("aria-selected")=="true"
+        assert page.evaluate("document.activeElement.dataset.act")=="part:"+part
+    page.keyboard.press("Escape")
+    assert not page.locator(".wardrobe").count()
     click("rt:furnish")
+    assert not act("focusSlot:book").count() and not act("focusSlot:bed").count()
     click("quickShop:wand")
     assert page.input_value("#kinds")=="wand"
     click("rt:shop")
@@ -130,13 +203,26 @@ with sync_playwright() as pw:
     assert act("buy").is_disabled()
     click("close")
     click("rt:dress")
-    for i in range(4):
-        click(f"starter:{i}")
+    for i,(part,theme) in enumerate(zip(parts,["cool","cute","natural","pop"])):
+        click("part:"+part)
+        assert page.locator('[role="tabpanel"]').get_attribute("aria-labelledby")=="part-"+part
+        assert page.locator('.garment[data-act^="selectItem:"]').count()==5
+        assert page.evaluate("""part=>[...document.querySelectorAll('.garment[data-act^="selectItem:"]')]
+          .every(b=>studio.all.get(b.dataset.act.slice(11)).kind===part)""",part)
+        assert act("removePart").count()==int(part!="outfit")
+        click("selectItem:core/shop-"+part+"-0/"+theme)
         page.evaluate("Promise.all([...document.querySelectorAll('.hero img')].map(i=>i.decode()))")
         assert page.locator(".hero img").count() == 5
-        assert page.evaluate("i=>slots.every(s=>studio.draft[s]===starterId(s,i))",i)
+        assert page.locator(".part-tabs .lock").count()==i+1
+        assert page.evaluate("pendingItem().kind")==part
         assert not act("wear").count()
         assert page.evaluate("!p.owned.length && !p.dress")
+    click("part:head")
+    click("rt:dress")
+    assert page.evaluate("wardrobeOrder.every((s,i)=>studio.draft[s]===starterId(s,[1,0,2,3][i]))")
+    assert page.evaluate("pendingItem().kind==='head'")
+    click("removePart")
+    assert page.evaluate("studio.draft.head===null && studio.draft.outfit===starterId('outfit',3)")
     click("resetDress")
     click("selectItem:core/starter-head/neutral")
     assert page.evaluate("studio.draft.head===null")
@@ -162,12 +248,23 @@ with sync_playwright() as pw:
            try{validateInventory({...u,display});return false}catch{return true}
         });
     }""")
+    assert page.evaluate("""() => {
+        const u=profile("改装前");
+        u.roomVersion=2;
+        u.owned=["core/shop-book/cute","core/shop-lamp/cute","core/shop-bed/cute"];
+        u.receipts=u.owned.map((item,i)=>({id:String(i),when:10,item,pay:[[192,64,384][i],0,0,0]}));
+        u.display={book:u.owned[0],left:u.owned[1],bed:u.owned[2]};
+        u.decor=[{item:u.owned[1],x:108,y:650,id:"2",front:false,stored:false}];
+        validateInventory(u);
+        return !u.decor.length && Object.keys(u.display).join()==="left" &&
+          !upgradeRoom(u) && u.receipts.length===3 && u.display.left===u.owned[1];
+    }""")
     click("grade:6")
     click("mode:0")
     click("start")
-    for i in range(31):
+    for i in range(48):
         click("pick:" + str(page.evaluate("r.rows.at(-1).opts.indexOf(r.rows.at(-1).q.ans[0])")))
-        if i < 30:
+        if i < 47:
             click("next")
     click("leave")
     click("quit")
@@ -179,62 +276,49 @@ with sync_playwright() as pw:
     assert page.locator("#records button").count()
     click("home")
     click("room")
-    click("closet")
-    page.select_option("#kinds","head")
+    click("rt:dress")
+    click("part:head")
     assert act("selectItem:0-0-0-0").is_visible()
     click("rt:shop")
     before = page.evaluate("p.coins")
     click("selectItem:core/shop-head-0/cute")
     click("checkout")
-    assert page.locator(".pay input").first.input_value() == "64"
+    assert page.locator(".pay input").first.input_value() == "128"
     assert page.locator(".pay label span").all_text_contents() == ["ルビー","サファイア","エメラルド","トパーズ"]
     assert "個" in page.locator("#needed").inner_text()
     assert page.evaluate("Promise.all([...document.querySelectorAll('.pay img')].map(i=>i.decode())).then(()=>true)")
-    for amount in ["-1", "0.5", "65", "40"]:
+    for amount in ["-1", "0.5", "129", "104"]:
         page.locator(".pay input").first.fill(amount)
         assert act("buy").is_disabled()
     page.locator(".pay input").nth(1).fill("48")
     click("buy")
-    assert page.evaluate("p.receipts[0].pay") == [40,48,0,0]
-    assert page.evaluate("p.coins[0]") == before[0]-40
+    assert page.evaluate("p.receipts[0].pay") == [104,48,0,0]
+    assert page.evaluate("p.coins[0]") == before[0]-104
     assert not act("checkout").count()
     click("ledger")
     assert "ジュエル" in page.locator("dialog h2").inner_text()
     assert page.locator("dialog .jewels").first.locator("b").all_text_contents() == list(map(str, before))
     click("close")
-    page.select_option("#kinds","small")
+    page.select_option("#kinds","table")
     click("selectItem:core/shop-lamp/cute")
     click("checkout")
     click("buy")
     click("useItem")
-    click("put")
-    click("depth")
-    assert page.evaluate("p.decor[0].front")
-    page.keyboard.press("ArrowRight")
-    page.wait_for_function("!busy && p.decor[0].x===986")
-    box = page.locator("button.placed").bounding_box()
-    page.mouse.move(box["x"]+10,box["y"]+10)
-    page.mouse.down()
-    page.mouse.move(box["x"]+65,box["y"]+45,steps=3)
-    page.mouse.up()
-    page.wait_for_function("!busy && p.decor[0].x>1036")
-    pos = page.evaluate("p.decor[0].x")
-    click("store")
-    assert page.evaluate("p.decor[0].stored")
-    click("put")
-    assert page.evaluate("p.decor[0].x")==pos
-    for i in range(2):
-        click("selectItem:core/shop-lamp/cute")
-        click("put")
-    click("backward")
-    click("selectItem:core/shop-lamp/cute")
-    assert act("put").is_disabled()
+    assert not act("put").count()
+    for where in ["left","center","right"]:
+        click("mount:"+where)
+    assert page.evaluate("placedCount(p,p.display.left)===3")
+    click("unmount:center")
+    click("unmount:right")
     page.reload()
     page.wait_for_selector(".launch")
-    assert page.evaluate("p.decor.length===3 && p.receipts.length===2")
+    assert page.evaluate("p.display.left==='core/shop-lamp/cute' && p.receipts.length===2")
     click("room")
-    click("starter:0")
-    click("selectItem:core/shop-wrist-0/cool")
+    click("rt:dress")
+    for part in parts:
+        click("part:"+part)
+        click("selectItem:core/shop-"+part+"-0/"+("cool" if part=="wrist" else "cute"))
+    click("part:wrist")
     for i in range(3):
         click("checkout")
         click("buy")
@@ -261,7 +345,7 @@ with sync_playwright() as pw:
          for(const key of Object.keys(roomPatches)) display[key]="core/shop-"+key+"/"+theme;
          const placements=document.createElement("div");
          placements.innerHTML=displayHTML(all,display,true);
-         if(placements.querySelectorAll(".fixture").length!==6)return false;
+         if(placements.querySelectorAll(".fixture").length!==5)return false;
          for(const img of placements.querySelectorAll("img")){
             if(!stageFiles.includes(img.getAttribute('src')))return false;
          }
@@ -273,10 +357,12 @@ with sync_playwright() as pw:
     assert act("focusSlot:center").bounding_box()==center
     assert page.evaluate("!p.display.desk && p.display.center==='core/shop-grimoire/cute'")
     click("mount:desk")
+    click("zoom")
     click("focusSlot:wand")
     click("unmount:wand")
     assert page.locator(".stage .staff").count()==0
     click("mount:wand")
+    click("zoom")
     click("focusSlot:center")
     click("mount:left")
     click("mount:right")
@@ -304,8 +390,37 @@ with sync_playwright() as pw:
     click("checkout")
     click("buy")
     click("useItem")
+    assert act("part:outfit").get_attribute("aria-selected")=="true"
+    assert act("selectItem:sample/sample-outfit/cute").get_attribute("aria-pressed")=="true"
     click("wear")
     assert page.evaluate("p.dress.outfit==='sample/sample-outfit/cute'")
+    click("rt:shop")
+    page.select_option("#kinds","free")
+    click("selectItem:sample/sample-medium/cute")
+    click("checkout")
+    click("buy")
+    click("useItem")
+    click("put")
+    click("depth")
+    assert page.evaluate("p.decor[0].front")
+    page.keyboard.press("ArrowRight")
+    page.wait_for_function("!busy && p.decor[0].x===986")
+    box = page.locator("button.placed").bounding_box()
+    page.mouse.move(box["x"]+10,box["y"]+10)
+    page.mouse.down()
+    page.mouse.move(box["x"]+65,box["y"]+45,steps=3)
+    page.mouse.up()
+    page.wait_for_function("!busy && p.decor[0].x>1036")
+    pos = page.evaluate("p.decor[0].x")
+    click("store")
+    assert page.evaluate("p.decor[0].stored")
+    click("put")
+    assert page.evaluate("p.decor[0].x")==pos
+    click("selectItem:sample/sample-medium/cute")
+    click("put")
+    click("backward")
+    click("selectItem:sample/sample-medium/cute")
+    assert act("put").is_disabled()
     click("home")
     click("settings")
     click("packList")
@@ -348,17 +463,17 @@ with sync_playwright() as pw:
     click("settings")
     page.set_input_files("#import-player",personal)
     click("restore")
-    assert page.evaluate("state.players.length===2 && p.addons[0].revision===2 && p.receipts.length===9 && p.display.desk && p.display.center")
+    assert page.evaluate("state.players.length===2 && p.addons[0].revision===2 && p.receipts.length===10 && p.display.desk && p.display.center")
     click("settings")
     previous=download("archive-player")
     page.set_input_files("#import-player",previous)
     click("archiveUndo")
     click("restore")
-    assert page.evaluate("p.name==='ゆき' && !p.dress && state.players[0].decor.length===3")
+    assert page.evaluate("p.name==='ゆき' && !p.dress && state.players[0].decor.length===2")
     click("settings")
     page.set_input_files("#import",full)
     click("restore")
-    assert page.evaluate("state.players.length===1 && p.decor.length===3")
+    assert page.evaluate("state.players.length===1 && p.decor.length===2")
     click("room")
     page.evaluate("Promise.all([...document.querySelectorAll('.hero img')].map(i=>i.decode()))")
     assert not errors,errors

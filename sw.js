@@ -1,7 +1,7 @@
 importScripts("room-assets.js");
 const scope = self.registration.scope;
 const prefix = "hoshisaki-" + scope + "-";
-const key = prefix + "22";
+const key = prefix + "23";
 const files = [
   "index.html",
   "manifest.webmanifest",
@@ -30,6 +30,10 @@ const files = [
   "vendor/sha256.min.js",
   "vendor/sha256-LICENSE.txt",
   ...stageFiles,
+  "assets/menu/door.webp",
+  "assets/menu/shop.webp",
+  "assets/menu/furnish.webp",
+  "assets/menu/dress.webp",
   "assets/academy.webp",
   "assets/icon.png",
   "assets/icons.webp",
