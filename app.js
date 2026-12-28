@@ -1009,7 +1009,9 @@ async function offline() {
   }
   if (!navigator.serviceWorker) return;
   try {
-    const reg = await navigator.serviceWorker.register("sw.js");
+    const reg = await navigator.serviceWorker.register("sw.js", {
+      updateViaCache: "none",
+    });
     await navigator.serviceWorker.ready;
     if (reg.active) el.textContent = "✦ オフラインで あそべます";
   } catch {
