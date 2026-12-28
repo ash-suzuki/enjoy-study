@@ -71,9 +71,17 @@ for k, examples, _ in readings:
             assert not before and not after
             forward = words[target]
             reverse = by_id["write-" + target]
-        assert forward["grade"] == grades[k] == reverse["grade"], key
-        assert forward["ans"] == [kana(reading)] and reverse["ans"] == [k], key
-        assert known[k].intersection(forward["opts"]) == {kana(reading)}, key
+        assert grades[k] <= forward["grade"] == reverse["grade"], key
+        assert reverse["ans"] == [k], key
+        if key == "板-ハン":
+            assert forward["ans"] == ["ぱん"] and "てっぱん" in reverse["q"]
+            assert "はん" in forward["why"]
+        elif forward["ans"] != [kana(reading)]:
+            assert len(target) > 1 and "〔" + k + "〕" + target[1:] in lessons[forward["id"]]["q"], key
+            assert forward["ans"][0] + target[1:] == reading, key
+            assert known[k].intersection(v + target[1:] for v in forward["opts"]) == {reading}, key
+        else:
+            assert known[k].intersection(forward["opts"]) == {kana(reading)}, key
         assert [v for v in reverse["opts"] if kana(reading) in known[v]] == [k], key
         pairs.add(key)
 assert len(pairs) == 2062 and len(data("kanji_appendix.csv")) == 45
@@ -109,3 +117,66 @@ for n, (city, (pref, *_)) in enumerate(zip(cities, japan, strict=True), 1):
         assert len(set(markers)) == 4 and all(1 <= v <= 47 for v in markers)
         assert markers["ABCD".index(q["ans"][0])] == n
 print("47 prefectures × 6 directions OK")
+
+# Each authored context must actually be used, in both directions. Check
+# grade limits and the word in the rendered sentence, independent of saved IDs.
+corpus = {(word, reading): (int(level), sentence) for word, reading, level, sentence in data("reading_sentences.csv")}
+used = set()
+first = {}
+for q in bank:
+    if q["title"] != "よみかたは？" and q.get("practice") not in ("special", "sound"):
+        continue
+    prompt = lessons[q["id"]]["q"]
+    assert prompt.count("〔") == prompt.count("〕") == 1
+    for char in re.findall("[一-龥]", prompt.split("〔")[1].split("〕")[0]):
+        first[char] = min(first.get(char, 7), q["grade"])
+    if q.get("practice") == "sound":
+        key = q["id"].replace("sound-", "pick-")
+        r = by_id[key]
+        word = plain(r["q"].split(" ")[1]).replace("□", r["ans"][0])
+        sound = r["q"].split("」")[0][1:]
+    else:
+        word, sound = q["q"], q["ans"][0]
+        key = "write-" + word
+    level, sentence = corpus[word, sound]
+    assert q["grade"] >= level and sentence.endswith(("。", "？"))
+    assert plain(prompt).replace("〔", "").replace("〕", "") == plain(sentence.replace("@", word))
+    spelling = lessons[key]["q"]
+    assert spelling.endswith(("。", "？"))
+    assert "□" in spelling or "〔" + sound + "〕" in spelling
+    used.add((word, sound))
+assert first == grades
+assert corpus.keys() == used
+print(len(used), "contextual words OK")
+
+required = {
+    "tree": "春 夏 秋 冬", "weather": "春 夏 秋 冬",
+    "sunyear": "春分 夏至 秋分 冬至", "pillowtime": "あけぼの 夜 夕暮れ つとめて",
+    "season": "春 夏 秋 冬", "kigo": "春 夏 秋 冬", "pillow": "春 夏 秋 冬",
+    "branches": "国会 内閣 裁判所", "roles": "国会 内閣 裁判所",
+    "gov": "国会 内閣 裁判所", "checks": "国会 内閣 裁判所",
+    "duties": "納税の義務 勤労の義務 教育を受けさせる義務",
+    "constitution": "国民主権 基本的人権の尊重 平和主義",
+    "river": "侵食 運搬 堆積", "phase": "固体 液体 気体",
+    "lever": "支点 力点 作用点", "seed": "水 空気 適した温度",
+    "organs": "頭 胸 腹", "butterfly": "卵 幼虫 さなぎ 成虫",
+    "direction": "北 北東 東 南東 南 南西 西 北西",
+    "case": "から まで で と", "caserole": "が で と を",
+}
+grouped = [q for q in bank if q.get("group")]
+total = 0
+for topic, s, g, grade, title, forward, reverse, why, *members in data("sets.csv"):
+    entities = [pair.split(":") for pair in members if not pair.startswith("!")]
+    total += 2 * len(entities)
+    if topic in required:
+        assert {plain(a).replace(" ", "") for a, _ in entities} == set(required.pop(topic).split()), topic
+    for term, clue in entities:
+        for answer, template in [(term, forward), (clue, reverse)]:
+            prompt = template.replace("%", term).replace("#", clue)
+            matches = [q for q in grouped if q["group"] == topic and q["q"] == prompt]
+            assert len(matches) == 1 and matches[0]["ans"] == [answer], (topic, prompt)
+            q = matches[0]
+            assert (q["s"], q["g"], q["grade"]) == (int(s), int(g), int(grade))
+            assert len({plain(v).replace(" ", "") for v in q["opts"]}) == 4
+assert not required and total == len(grouped)
+print(len(data("sets.csv")), "sets,", total, "questions in both directions OK")

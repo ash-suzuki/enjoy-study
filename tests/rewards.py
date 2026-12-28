@@ -130,5 +130,69 @@ with sync_playwright() as pw:
     click("next")
     assert page.evaluate("notes.length") == 0
     assert page.locator(".stats b").all_text_contents() == ["1","1"]
+
+    # Three distinct wrong values unlock an optional skip on input questions.
+    click("home")
+    page.set_viewport_size({"width": 390, "height": 844})
+    click("grade:3")
+    click("mode:4")
+    page.evaluate("""() => {
+      p.orders["3-4"] = {queue:[[1,0],[0,1],[1,0],[1,0]], last:[],
+                         bags:{"1-0":{ids:["足","余","引"]}}};
+    }""")
+    click("start")
+    give_up = page.locator('[data-act="giveUp"]')
+
+    def submit(*values):
+        for i, value in enumerate(values):
+            if i:
+                click("field:" + str(i))
+            page.keyboard.type(value)
+        click("send")
+
+    for value in ["0", "0", "0.0", "1/0", "1"]:
+        submit(value)
+        assert not give_up.count()
+    page.evaluate("action('giveUp')")
+    assert page.evaluate("r.rows.length === 1 && !r.rows[0].gaveUp")
+    submit("2")
+    assert give_up.is_visible()
+    before = page.evaluate("[p.coins, p.stats, r.gain, r.bonus]")
+    click("giveUp")
+    assert page.evaluate("[p.coins, p.stats, r.gain, r.bonus]") == before
+    assert page.evaluate("""r.rows.length === 2 && r.rows[0].gaveUp &&
+                            r.rows[0].paid === 0 && r.rows[0].tries.length === 6""")
+    correct = page.evaluate("r.rows[1].opts.indexOf(r.rows[1].q.ans[0])")
+    for i in range(4):
+        if i != correct:
+            click("pick:" + str(i))
+    assert not give_up.count()
+    click("pick:" + str(correct))
+    click("next")
+
+    assert page.evaluate("r.rows[2].q.id === '余'")
+    for i in range(3):
+        assert not give_up.count()
+        submit("0", str(i))
+    assert give_up.is_visible()
+    submit(*page.evaluate("r.rows[2].q.ans"))
+    assert not give_up.count()
+    assert page.evaluate("r.rows[2].paid === 36 && !r.rows[2].gaveUp")
+    click("next")
+    page.evaluate("deadline = Date.now()-1; tick()")
+    for i in range(3):
+        submit(str(i))
+    click("giveUp")
+    assert page.locator(".stats b").all_text_contents() == ["2", "0"]
+    assert page.locator(".result summary", has_text="ギブアップ").count() == 2
+    assert page.evaluate("r.status === 'done' && reviewList(r).length === 2")
+    click("review")
+    click("pick:" + str(page.evaluate("r.rows[0].opts.indexOf(r.rows[0].q.ans[0])")))
+    click("next")
+    assert page.evaluate("r.rows[1].q.id === '余'")
+    for i in range(3):
+        submit("0", str(i))
+    click("giveUp")
+    assert page.evaluate("r.status === 'done' && !r.gain[1] && !reviewList(r).length")
     browser.close()
-    print("Balances, totals, fourth shortcut, review, sine fanfare and mute OK")
+    print("Balances, totals, fourth shortcut, review, audio and optional give-up OK")

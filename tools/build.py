@@ -2,6 +2,8 @@ import csv, json, hashlib, re
 from pathlib import Path
 from practice import kanji_questions, geography_questions
 from release import build_release
+from contexts import add_contexts
+from sets import set_questions
 root = Path(__file__).resolve().parents[1]
 items = []
 lessons = {}
@@ -84,7 +86,6 @@ for word,(grade,reading) in readings.items():
 assert not choices, choices
 items.extend(kanji_questions(items, by_grade))
 items.extend(list(geography_questions(items, lessons, locations, japan)))
-assert len(set(i['id'] for i in items)) == len(items)
 for item in items:
     if item['title'] != 'よみかたは？':
         continue
@@ -94,6 +95,9 @@ for item in items:
     assert all(re.fullmatch(pattern, opt) for opt in item['opts']), item
     allowed = set(''.join(by_grade[:item['grade']]))
     assert set(re.findall('[一-龥々]', item['q'])) <= allowed, item['q']
+add_contexts(items, lessons)
+items.extend(set_questions())
+assert len(set(i["id"] for i in items)) == len(items)
 for grade in range(1,7):
     for s in [0,2,3]:
         counts = [sum(i['grade']<=grade and i['s']==s and i['g']==g for i in items) for g in range(4)]
@@ -101,8 +105,10 @@ for grade in range(1,7):
         assert min(counts)>=20
 # Previous backups include the original distractors inside each history row.
 legacy = json.loads((root/'data/legacy_choices.json').read_text())
+prior = json.loads((root/'data/prior_questions.json').read_text())
+assert prior.keys() <= {item["id"] for item in items}
 with (root/'questions.js').open('w') as out:
-    for name, data, indent in [('japan', japan, 1), ('bank', items, 1), ('legacyReadings', legacy, 1), ('lessonText', lessons, 1)]:
+    for name, data, indent in [('japan', japan, 1), ('bank', items, 1), ('legacyReadings', legacy, 1), ('priorQuestions', prior, None), ('lessonText', lessons, 1)]:
         print('const '+name+'='+json.dumps(data,ensure_ascii=False,indent=indent)+';', file=out)
 print(len(items))
 

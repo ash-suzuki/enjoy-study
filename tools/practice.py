@@ -182,31 +182,31 @@ def kanji_questions(items, by_grade):
         result.append(question(key, g, title, prompt, [answer, *wrong], why))
 
     # For a displayed okurigana, take every alternative from attested words
-    # with that ending. If too few exist, omit the ending and ask for a kun
-    # reading of the character alone instead.
+    # with that ending. If too few exist, leave the suffix in the sentence
+    # and ask only for the part represented by the kanji.
     sounds = {kana(r) for _, r in entries if r != kana(r)}
     kun = {r for _, r in entries if r == kana(r)}
     inflected = {r for (_, r), (_, t, _) in entries.items() if len(t) > 1}
     vocabulary = inflected | {
         v for (w, _), q in words.items() if re.fullmatch("[一-龥][ぁ-ん]+", w) for v in q["opts"]
     }
+    stems = {sound[:1-len(t)] for (_, sound), (_, t, _) in entries.items() if len(t) > 1}
     reused = 0
     for (char, reading), (before, target, after) in entries.items():
         if not before and not after and (target, reading) in words:
             reused += 1
             continue
         g = grade[char]
-        value = kana(reading)
+        # In 鉄板 the dictionary reading ハン changes to ぱん.
+        value = "ぱん" if (char, reading) == ("板", "ハン") else kana(reading)
         suffix = target[1:]
         stem = value[: len(value) - len(suffix)]
         assert stem
         example = before + char + "[" + stem + "]" + suffix + after
         whole = RUBY.sub(r"\2", example)
         why = f"「{example}」は 「{whole}」と 読[よ]むよ。"
-        # Use the dictionary sound in isolation where the common compound
-        # changes it through voicing or a preceding small っ.
         if (char, reading) == ("板", "ハン"):
-            why += "「鉄板[てっぱん]」では 「ぱん」に 変[か]わるよ。"
+            why += "「板[いた]」の 音読[おんよ]み「はん」が 「ぱん」に 変[か]わるよ。"
         if (char, reading) == ("后", "コウ"):
             why += "「皇后[こうごう]」では 「ごう」に 変[か]わるよ。"
         key = char + "-" + reading
@@ -218,13 +218,16 @@ def kanji_questions(items, by_grade):
             if len(matches - allowed[char] - spellings[target]) >= 3:
                 pool = matches
             else:
-                prompt = f"「{char}」を 使[つか]うのは？"
-                pool = inflected
+                prompt = before + "「" + char + "」" + suffix + after
+                value = stem
+                pool = {s for s in stems if len(s) == len(stem) and s + suffix not in allowed[char]}
         # Exclude other accepted readings, including the common じゅっかい.
-        blocked = allowed[char] | spellings[target]
+        blocked = allowed[char] | spellings[target] | {value}
         if char == "十":
             blocked = blocked | {"じゅっ"}
         wrong = sample(key, pool - blocked)
+        if not after and any(opt.endswith("っ") for opt in wrong):
+            wrong = sample(key, {v for v in pool - blocked if not v.endswith("っ")})
         if before or after:
             title = "赤[あか]い 部分[ぶぶん]の " + title
         result.append(

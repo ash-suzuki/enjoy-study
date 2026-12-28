@@ -155,7 +155,7 @@ const templates = [
     ["中央値", "偶数中央", "最頻値", "範囲", "組合", "順列", "度数"],
   ],
 ];
-function generate(grade, g, id, seed = Math.floor(Math.random() * 4294967296)) {
+function generate(grade, g, id, seed = Math.floor(Math.random() * 4294967296), legacy = false) {
   let state = seed;
   const args = [];
   function pick(min, max) {
@@ -571,23 +571,30 @@ function generate(grade, g, id, seed = Math.floor(Math.random() * 4294967296)) {
       );
     case "拡大":
       return out(
-        `辺[へん]の ${length}を ${A}倍[ばい]に 拡大[かくだい]。${area}は 何倍[なんばい]？`,
+        legacy ? `辺[へん]の ${length}を ${A}倍[ばい]に 拡大[かくだい]。${area}は 何倍[なんばい]？`
+          : `正方形[せいほうけい]の 一辺[いっぺん]の ${length}を ${A}倍[ばい]にして、新[あたら]しい 正方形[せいほうけい]を 作[つく]る。${area}は 元[もと]の 何倍[なんばい]？`,
         A * A,
-        "縦[たて]と 横[よこ]の 両方[りょうほう]が 同[おな]じ 倍率[ばいりつ]に なるよ。",
+        legacy ? "縦[たて]と 横[よこ]の 両方[りょうほう]が 同[おな]じ 倍率[ばいりつ]に なるよ。"
+          : `縦[たて]も 横[よこ]も ${A}倍[ばい]に なるから、${area}は ${A} × ${A} ＝ ${A * A}倍[ばい]だよ。`,
         ["倍[ばい]"],
       );
     case "縮小":
       return out(
-        `${A * B} cmの 辺[へん]を 1/${A} に 縮小[しゅくしょう]。何[なん] cm？`,
+        legacy ? `${A * B} cmの 辺[へん]を 1/${A} に 縮小[しゅくしょう]。何[なん] cm？`
+          : `一辺[いっぺん]が ${A * B} cmの 正方形[せいほうけい]を 1/${A} に 縮小[しゅくしょう]した。縮小後[しゅくしょうご]の 一辺[いっぺん]は 何[なん] cm？`,
         B,
         `元[もと]の 長[なが]さを ${A}で 割[わ]るよ。`,
         ["cm"],
       );
     case "対称":
       return out(
-        `正[せい]${A}角形[${[6, 8, 10].includes(A) ? "かっけい" : "かくけい"}]の 対称[たいしょう]の 軸[じく]は 何本[なんぼん]？`,
+        !legacy && A === 4
+          ? "正方形[せいほうけい]の 対称[たいしょう]の 軸[じく]は 何本[なんぼん]？"
+          : `正[せい]${A}角形[${[6, 8, 10].includes(A) ? "かっけい" : "かくけい"}]の 対称[たいしょう]の 軸[じく]は 何本[なんぼん]？`,
         A,
-        "正多角形[せいたかくけい]では 辺[へん]と 同[おな]じ 数[かず]。",
+        !legacy && A === 4
+          ? "対角線[たいかくせん]が 2本[ほん]、向[む]かい合[あ]う 辺[へん]の 真[ま]ん 中[なか]を 結[むす]ぶ 線[せん]が 2本[ほん]で、合計[ごうけい] 4本[ほん]だよ。"
+          : "正多角形[せいたかくけい]では 辺[へん]と 同[おな]じ 数[かず]。",
         ["ほん"],
       );
     case "面積換算":
@@ -1253,10 +1260,15 @@ function nextQuestion(p, r) {
   );
   // Add the new exercises to a pass already in progress without replaying
   // previously answered questions. Empty bags get the complete pool below.
-  if (g === 0 && (s === 0 || s === 3) && !bag.twoWayPractice) {
+  const practice = g === 0 && (s === 0 || s === 3) && !bag.twoWayPractice;
+  if (s !== 1 && (practice || !bag.sets)) {
     if (bag.ids.length) {
+      const existing = new Set(bag.ids);
       const added = bank
-        .filter((q) => allowed(q) && q.practice)
+        .filter((q) =>
+          allowed(q) && !existing.has(q.id) &&
+          ((practice && q.practice) || (!bag.sets && q.group)),
+        )
         .map((q) => q.id);
       const pending = orderedPool(shuffle(added), grade, bag.last);
       // Keep the relative order of the player's old questions.
@@ -1267,7 +1279,8 @@ function nextQuestion(p, r) {
       }
       bag.ids = merged;
     }
-    bag.twoWayPractice = true;
+    if (practice) bag.twoWayPractice = true;
+    bag.sets = true;
   }
   if (!bag.ids.length) {
     bag.ids =
@@ -1376,9 +1389,17 @@ function count(p, r, i) {
         p.owned.push(id + "-" + k + "-" + part);
   }
 }
+function distinctMistakes(row) {
+  return new Set(
+    row.tries.filter((t) => !t.ok && !t.error).map((t) => t.key),
+  ).size;
+}
+function canGiveUp(row) {
+  return !row.q.opts && !row.paid && !row.gaveUp && distinctMistakes(row) >= 3;
+}
 function answer(p, r, input) {
   const x = r.rows.at(-1);
-  if (x.paid) return;
+  if (x.paid || x.gaveUp) return;
   const z = judge(x.q, input),
     first = !x.tries.length,
     s = x.q.s,
@@ -1388,12 +1409,9 @@ function answer(p, r, input) {
     if (!r.review && first) p.run = 0;
     return z;
   }
-  const mistakes = new Set(
-    x.tries.filter((t) => !t.ok && !t.error).map((t) => t.key),
-  ).size;
   x.paid =
     (16 * r.grade * (r.mode === 4 ? 3 : s === 1 ? 2 : 1)) /
-    2 ** Math.min(2, mistakes);
+    2 ** Math.min(2, distinctMistakes(x));
   p.coins[s] += x.paid;
   r.gain[s] += x.paid;
   if (!r.review) {

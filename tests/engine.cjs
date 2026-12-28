@@ -12,17 +12,17 @@ function test(assert) {
   }
   // Upgrading in mid-pass adds each new item only once and preserves the
   // order of the old remainder, including after restoring a previous backup.
-  for (const s of [0, 3]) {
+  for (const s of [0, 2, 3]) {
     const p = profile("returning");
     const grade = 4;
     const eligible = bank.filter(
       (q) => q.grade <= grade && q.s === s && q.g === 0,
     );
     const old = eligible
-      .filter((q) => !q.practice)
+      .filter((q) => !q.practice && !q.group)
       .slice(-3)
       .map((q) => q.id);
-    const added = eligible.filter((q) => q.practice).map((q) => q.id);
+    const added = eligible.filter((q) => q.practice || q.group).map((q) => q.id);
     const bag = { ids: [...old] };
     p.orders[grade + "-" + s] = {
       last: [],
@@ -41,6 +41,21 @@ function test(assert) {
       old,
     );
   }
+  const sides = new Set();
+  for (let seed = 0; seed < 3000; seed += 100) {
+    const large = generate(6, 1, "拡大", seed);
+    const small = generate(6, 1, "縮小", seed);
+    const axes = generate(6, 1, "対称", seed);
+    const n = +axes.ans[0];
+    sides.add(n);
+    assert(large.q.includes("正方形") && small.q.includes("正方形"));
+    assert.equal(+large.ans[0], n * n);
+    assert.equal(+small.ans[0] * n, parseInt(small.q.match(/(\d+) cm/)[1]));
+    assert.equal(axes.q.includes("正方形"), n === 4);
+    for (const q of [large, small, axes])
+      assert.deepEqual(generate(6, 1, q.id, seed, true).ans, q.ans);
+  }
+  assert.equal(sides.size, 9);
   const numeric = { ans: ["3/2"] };
   for (const x of ["1.5", "3/2", "1と2分の1", "1 1/2", "2分の3"])
     assert(judge(numeric, [x]).ok, x);
@@ -158,6 +173,29 @@ function test(assert) {
   r.rows.push(row());
   answer(p, r, ["2"]);
   assert.equal(p.stats[1], 12);
+
+  const numericRow = row();
+  r.rows.push(numericRow);
+  for (const value of ["1", "1", "1.0", "2/2", "1/0", "3"]) {
+    answer(p, r, [value]);
+    assert(!canGiveUp(numericRow));
+  }
+  assert.equal(distinctMistakes(numericRow), 2);
+  for (const value of ["4", "5"]) {
+    answer(p, r, [value]);
+    assert(canGiveUp(numericRow));
+  }
+  answer(p, r, ["2"]);
+  assert.equal(numericRow.paid, 24);
+  assert(!canGiveUp(numericRow));
+
+  const choiceRow = row();
+  choiceRow.q.opts = ["2", "3", "4", "5"];
+  r.rows.push(choiceRow);
+  for (const value of ["3", "4", "5"]) answer(p, r, [value]);
+  assert(!canGiveUp(choiceRow));
+  answer(p, r, ["2"]);
+  assert.equal(choiceRow.paid, 24);
   console.log(
     bank.length,
     "questions;",

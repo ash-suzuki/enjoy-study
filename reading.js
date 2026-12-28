@@ -88,29 +88,27 @@ function mathReading(raw, number = "") {
   });
 }
 function lesson(q, field, prompt = false) {
-  if (q.s === 1) return jp(mathReading(q[field]), prompt);
-  const text =
-    lessonText[q.id] ??
-    (q.title === "よみかたは？"
-      ? {
-          title: "読[よ]み方[かた]は？",
-          q: q.q,
-          why:
-            "「" +
-            q.ans[0] +
-            "」と 読[よ]むよ。声[こえ]に 出[だ]して 読[よ]んでみよう。",
-        }
-      : q);
-  const html = jp(text[field], prompt);
-  if (q.practice === "sound" && field === "q")
-    return html.replace(
-      /「([^「」<>]+)」/,
+  // A saved attempt may have tested a different word or a longer inflection.
+  const current = byId.get(q.id);
+  const old = q.practice && (q.q !== current?.q || q.ans[0] !== current.ans[0]);
+  const text = old ? q[field] : (lessonText[q.id]?.[field] ?? q[field]);
+  let html = jp(q.s === 1 ? mathReading(text) : text, prompt);
+  if (field === "q")
+    html = html.replace(
+      /〔([^〔〕<>]+)〕/g,
       '<strong class="tested">$1</strong>',
     );
-  return html;
+  // Single kanji and the long vowel mark each occupy one writing square.
+  if (q.practice === "pick" || q.practice === "write" || q.q.startsWith("ボ□ル"))
+    return html;
+  return html.replaceAll(
+    "□",
+    '<span class="answer-blank" role="img" aria-label="空欄"></span>',
+  );
 }
 function choice(q, value) {
   if (q.s === 1) return jp(mathReading(value));
   if (q.title === "よみかたは？") return jp(value);
-  return jp(lessonText[q.id]?.opts[q.opts.indexOf(value)] ?? value);
+  const options = lessonText[q.id]?.opts;
+  return jp(options?.[byId.get(q.id).opts.indexOf(value)] ?? value);
 }

@@ -38,28 +38,36 @@ with sync_playwright() as pw:
           const markup = [lesson(q,"title"),prompt,...options,explanation,solution(q)].join("");
           check(!/[\[\]{}]/.test(markup), q.q);
 
-          const noRuby = s => s.replace(/<ruby>.*?<\/ruby>/g,"");
+          const noRuby = s => base(s.replace(/<ruby>.*?<\/ruby>/g,""));
           const reverse = ["write","pick"].includes(q.practice);
           check(!/[一-龥]/.test(noRuby(lesson(q,"title")+explanation)), markup);
           if(reverse) {
             check(options.every((v,i)=>!v.includes("<rt>") && base(v)===q.opts[i]), q.id);
             check(!solution(q).includes("<rt>"), q.id);
           } else check(!/[一-龥]/.test(noRuby(options.join("")+solution(q))), q.id);
-          if (q.title === "よみかたは？" || q.practice === "special") {
-            check(!prompt.includes("<rt>") && base(prompt) === q.q, prompt);
-            check(options.every((v,i) => base(v) === q.opts[i]), options);
-            const pattern = new RegExp("^" + q.q.replace(/[一-龥]+/g,"[ぁ-ん]+") + "$");
-            check(q.opts.every(v => pattern.test(v)), [q.q,...q.opts]);
-          }
-          else if (q.practice === "sound") {
-            const target=prompt.match(/<strong class="tested">([^<>]+)<\/strong>/);
-            check(target && target[1][0]===q.id.split("-")[1], q.id);
+          if (q.title === "よみかたは？" || ["special","sound"].includes(q.practice)) {
+            const target = prompt.match(/<strong class="tested">([^<>]+)<\/strong>/);
+            check(target && /[。？]$/.test(base(prompt)), q.id);
             check(!/[一-龥]/.test(noRuby(prompt.replace(target[0],""))),q.id);
-            check(q.opts.every(option=>option.endsWith(target[1].slice(1))),q.id);
-          }
-          else {
-            const rest = prompt.replace(/<ruby>.*?<\/ruby>/g,"").replace(/「(海|林|走る|文)」/g, "");
+            check(options.every((v,i) => base(v) === q.opts[i]), options);
+            if (q.practice === "sound") {
+              check(target[1][0]===q.id.split("-")[1], q.id);
+              check(q.opts.every(option=>option.endsWith(target[1].slice(1))),q.id);
+            } else {
+              check(target[1] === q.q, prompt);
+              const pattern = new RegExp("^" + q.q.replace(/[一-龥]+/g,"[ぁ-ん]+") + "$");
+              check(q.opts.every(v => pattern.test(v)), [q.q,...q.opts]);
+            }
+          } else {
+            const rest = noRuby(prompt).replace(/「(海|林|走る|文)」/g, "");
             check(!/[一-龥]/.test(rest), prompt);
+          }
+          if (reverse || q.q.startsWith("ボ□ル")) {
+            if (q.q.includes("□")) check(prompt.includes("□"), prompt);
+          } else {
+            check(!prompt.includes("□"), prompt);
+            if (lessonText[q.id]?.q.includes("□") || q.q.includes("□"))
+              check(prompt.includes("answer-blank"), prompt);
           }
           if (q.opts) {
             check(new Set(options.map(base)).size === 4, q.id);
@@ -82,6 +90,14 @@ with sync_playwright() as pw:
             options.map(v=>btn("pick",v)).join("")+'</div><div class="correct">'+explanation+'</div></div>');
         }
         draw('<section class="panel quiz">'+blocks.join("")+'</section>',"play");
+        for (const el of app.querySelectorAll(".question .tested")) {
+          const em = parseFloat(getComputedStyle(el.parentNode).fontSize);
+          check(parseFloat(getComputedStyle(el).fontSize) >= 1.4*em, el.outerHTML);
+        }
+        for (const el of app.querySelectorAll(".question .answer-blank")) {
+          const em = parseFloat(getComputedStyle(el).fontSize);
+          check(Math.abs(el.offsetWidth-2*em) <= 1 && parseFloat(getComputedStyle(el).borderBottomWidth)>0,el.outerHTML);
+        }
         for (const el of app.querySelectorAll(".phrase")) {
           check(el.scrollWidth <= el.clientWidth+1 &&
             el.offsetHeight < parseFloat(getComputedStyle(el).lineHeight)*1.6, el.outerHTML);
@@ -137,6 +153,24 @@ with sync_playwright() as pw:
           }
           return true;
         }"""), (width,height)
+    # Check the archived pre-sentence records and the three revised seed templates.
+    page.evaluate("""() => {
+      const previous = Object.entries(priorQuestions).map(([key,patch]) =>
+        ({...byId.get(key), ...patch}));
+      for (const template of ["拡大", "縮小", "対称"])
+        previous.push(generate(6, 1, template, 2450, true));
+      const backup = structuredClone(state);
+      backup.players[backup.current].log = [{
+        grade:6,mode:4,sec:120,bonus:zeros(),gain:zeros(),badges:[],status:"done",
+        rows: previous.map(q=>({q,paid:0,opts:q.opts,tries:[]}))
+      }];
+      if (!confirmImport(backup,false,true)) throw Error("previous bank");
+      previous.at(-1).q += "!";
+      if (confirmImport(backup,false,true)) throw Error("invalid old template");
+      backup.players[backup.current].log[0].rows.pop();
+      previous[0].ans = ["invalid"];
+      if (confirmImport(backup,false,true)) throw Error("invalid old answer");
+    }""")
     # Restore previous three-option rows, including seeded maths. Reject changed keys.
     page.evaluate("""() => {
       const backup = structuredClone(state);
@@ -174,7 +208,7 @@ with sync_playwright() as pw:
     assert "がっこう" in page.locator("details").text_content()
     page.click('[data-act="review"]')
     page.wait_for_selector(".choices")
-    assert page.locator(".question").inner_text() == "大きな"
+    assert page.locator(".question .tested").inner_text() == "大きな"
     assert sorted(page.locator(".choices .jp").all_inner_texts()) == sorted(
         ["おおきな","すきな","げんきな","すてきな"])
     browser.close()

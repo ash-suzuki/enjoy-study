@@ -81,6 +81,7 @@ const actionIcons = {
   quit: "quit",
   start: "play",
   send: "check",
+  giveUp: "flag",
   field: "edit",
   review: "book",
   replay: "replay",
@@ -517,18 +518,28 @@ function confirmImport(
             q.s === 1 ? generate(q.grade, q.g, q.id, q.seed) : byId.get(q.id);
           const saved = JSON.stringify(q);
           if (original && saved === JSON.stringify(original)) continue;
+          if (
+            q.s === 1 &&
+            ["拡大", "縮小", "対称"].includes(q.id) &&
+            saved === JSON.stringify(generate(q.grade, q.g, q.id, q.seed, true))
+          )
+            continue;
+          const prior = Object.hasOwn(priorQuestions, q.id)
+            ? { ...original, ...priorQuestions[q.id] }
+            : original;
+          if (prior !== original && saved === JSON.stringify(prior)) continue;
           // The fourth option was appended. Earlier backups stored only the first three.
           if (
-            original?.opts &&
+            prior?.opts &&
             q.opts?.length === 3 &&
             saved ===
-              JSON.stringify({ ...original, opts: original.opts.slice(0, 3) })
+              JSON.stringify({ ...prior, opts: prior.opts.slice(0, 3) })
           )
             continue;
           // Accept only an exact match to a previously shipped question.
           const legacy =
             Object.hasOwn(legacyReadings, q.id) && legacyReadings[q.id];
-          if (!legacy || saved !== JSON.stringify({ ...original, ...legacy }))
+          if (!legacy || saved !== JSON.stringify({ ...prior, ...legacy }))
             throw Error();
         }
       }
@@ -753,8 +764,8 @@ async function next() {
       return;
     }
   }
-  // Keep old attempts intact in history. Reviews use the updated choices.
-  if (source && q.opts) {
+  // Keep old attempts intact in history. Reviews use the updated text and choices.
+  if (source) {
     const id = q.id === "read-大きい" ? "read-大きな" : q.id;
     q = q.s === 1 ? generate(q.grade, q.g, id, q.seed) : (byId.get(id) ?? q);
   }
@@ -914,14 +925,15 @@ function play() {
             ),
           )
           .join("") +
-        "</div>" +
+        '</div><div class="answer-actions">' +
         btn(
           "send",
           jp("答[こた]える"),
           "primary wide" + (z ? " shake" : ""),
           true,
         ) +
-        "<small>" +
+        (canGiveUp(x) ? btn("giveUp", "ギブアップ") : "") +
+        "</div><small>" +
         jp("F：分[ぶん]の　M：と　Enter：答[こた]える") +
         "</small>";
   }
@@ -1065,11 +1077,12 @@ const genreLabels = [
 ];
 function materialSource(q) {
   if (q.s === 1) return "engine.js";
-  if (q.id.startsWith("read-")) return "data/kanji.txt";
-  if (q.practice) {
-    if (q.s === 3) return "data/japan.json ・ tools/practice.py";
-    return "data/kanji_readings.csv ・ data/kanji_appendix.csv";
-  }
+  if (q.group) return "data/sets.csv";
+  if (q.title === "よみかたは？" || (q.s === 0 && q.practice))
+    return "data/reading_sentences.csv ・ " +
+      (q.practice ? "data/kanji_readings.csv ・ data/kanji_appendix.csv" :
+        q.id.startsWith("read-") ? "data/kanji.txt" : "data/ja.csv");
+  if (q.practice) return "data/japan.json ・ tools/practice.py";
   return "data/" + ["ja", "", "science", "social"][q.s] + ".csv";
 }
 function materialInfo(row) {
@@ -1386,7 +1399,9 @@ function result(i) {
                 ? x.tries.length === 1
                   ? "○"
                   : "△"
-                : jp("未完了[みかんりょう]")) +
+                : x.gaveUp
+                  ? "ギブアップ"
+                  : jp("未完了[みかんりょう]")) +
               " " +
               number(j + 1) +
               "　" +
@@ -1577,10 +1592,17 @@ async function action(a, k) {
       r.status = "quit";
       r.end = Date.now();
       break;
-    case "next":
-      if (!r.rows.at(-1).paid) return;
+    case "giveUp":
+    case "next": {
+      if (view !== "play" || r.status !== "playing") return;
+      const row = r.rows.at(-1);
+      if (a === "giveUp") {
+        if (!canGiveUp(row)) return;
+        row.gaveUp = true;
+      } else if (!row.paid) return;
       beforeOrder = structuredClone(p.orders);
       return next();
+    }
     case "pick":
       return submit([r.rows.at(-1).opts[n]]);
     case "key":

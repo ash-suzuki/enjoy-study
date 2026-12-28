@@ -565,6 +565,20 @@ dialog p {
   font-size: 15px;
   background: #fff0f4;
 }
+.answer-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.answer-actions [data-act="giveUp"] {
+  flex: none;
+  min-height: 44px;
+  padding: 5px clamp(6px, 2vw, 16px);
+  gap: 4px;
+  font-size: clamp(14px, 3.7vw, 17px);
+  color: #654884;
+  background: #fbf8ff;
+}
 #fields button {
   font-size: 20px;
   flex: 1;
@@ -1425,6 +1439,59 @@ button.primary:disabled {
     height: 21px;
   }
 }
+/* Keep both actions within reach on short phone screens. */
+@media (min-width: 520px) and (max-height: 450px),
+  (max-width: 375px) and (max-height: 610px) {
+  .play .quiz:has(.answer-actions) {
+    margin-block: 3px;
+    padding: 4px 6px;
+  }
+  .quiz .pad {
+    gap: 4px;
+    margin: 4px 0;
+  }
+  .quiz .answer-actions .primary {
+    margin: 0;
+  }
+  .quiz .answer-actions + small {
+    display: none;
+  }
+}
+@media (max-width: 375px) and (max-height: 610px) {
+  .quiz:has(.answer-actions) .progress {
+    display: inline-flex;
+    vertical-align: middle;
+    margin-right: 8px;
+  }
+  .quiz:has(.answer-actions) .figure {
+    max-height: 104px;
+  }
+}
+@media (min-width: 520px) and (max-height: 450px) {
+  .play .quiz:has(.answer-actions) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(260px, 1.1fr);
+    align-items: center;
+    gap: 8px;
+  }
+  .play .quiz .pad button {
+    min-height: clamp(32px, 20svh - 32px, 44px);
+    line-height: 1.1;
+    flex-direction: row;
+  }
+  .play .quiz #fields button,
+  .play .quiz .answer-actions button {
+    min-height: clamp(36px, 20svh - 28px, 44px);
+    padding-block: 1px;
+  }
+  .play header .glass,
+  .play header .jewels,
+  .play header .jewels span {
+    flex-direction: row;
+    padding-block: 1px;
+    min-height: 32px;
+  }
+}
 dialog fieldset {
   min-width: 0;
   margin: 18px 0;
@@ -1464,6 +1531,18 @@ dialog fieldset input {
   }
 }
 
+.answer-blank {
+  display: inline-block;
+  width: 2em;
+  margin-inline: 0.1em;
+  border-bottom: 0.085em solid currentColor;
+  vertical-align: baseline;
+}
+.question .tested {
+  font-size: 1.5em;
+  line-height: 1.12;
+  white-space: nowrap;
+}
 .tested {
   color: #b51d45;
   border-bottom: 0.08em solid currentColor;
