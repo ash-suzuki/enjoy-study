@@ -21,11 +21,7 @@ const esc = (x) =>
     .replaceAll("<", "&lt;")
     .replaceAll(">", "&gt;")
     .replaceAll('"', "&quot;");
-const ruby = (x, t) => "<ruby>" + x + "<rt>" + t + "</rt></ruby>";
-const names = ["国語", "算数", "理科", "社会", "全教科"].map((x, i) =>
-  ruby(x, subjects[i]),
-);
-const gradeText = (n) => n + ruby("年生", "ねんせい");
+const gradeText = (n) => jp(n + "年生[ねんせい]");
 const icon = (i) => '<i class="subject s' + i + '"></i>';
 const btn = (act, label, cls = "", disabled = false) =>
   '<button data-act="' +
@@ -136,8 +132,8 @@ function save(nextState = state, restoreScope) {
       reject(
         Error(
           stale
-            ? "ほかの タブで データが かわりました。よみなおしてね。"
-            : "ほぞんに しっぱい。あきようりょうを みてね。",
+            ? "ほかの タブで データが かわりました。読[よ]み直[なお]してね。"
+            : "ほぞんに しっぱい。あきようりょうを 見[み]てね。",
         ),
       );
   });
@@ -147,9 +143,11 @@ function failure(e) {
   busy = true;
   pop(
     "<h2>ほぞんを かくにんできません</h2><p>" +
-      esc(e.message) +
-      "</p><p>ブラウザで ほぞんを ゆるすか、localhost から ひらいてね。</p>" +
-      btn("reload", "よみなおす") +
+      jp(e.message) +
+      "</p><p>" +
+      jp("ブラウザで ほぞんを ゆるすか、localhost から 開[ひら]いてね。") +
+      "</p>" +
+      btn("reload", jp("読[よ]み直[なお]す")) +
       (state ? btn("export", "バックアップ") : ""),
   );
 }
@@ -179,20 +177,26 @@ function home() {
       ruby("天", "てん") +
       "の" +
       ruby("学校", "がっこう") +
-      "</h1><strong>まなびのクエスト</strong></div>" +
-      '<section class="panel start"><h2>がくねん</h2><div class="grid grades">' +
+      "</h1><strong>" +
+      jp("学[まな]びのクエスト") +
+      "</strong></div>" +
+      '<section class="panel start"><h2>' +
+      jp("学年[がくねん]") +
+      '</h2><div class="grid grades">' +
       [1, 2, 3]
         .map((n) =>
           btn("grade:" + n, gradeText(n), n === p.grade ? "chosen" : ""),
         )
         .join("") +
       "</div>" +
-      '<h2>きょうか</h2><div class="grid modes">' +
+      "<h2>" +
+      jp("教科[きょうか]") +
+      '</h2><div class="grid modes">' +
       range(5)
         .map((i) =>
           btn(
             "mode:" + i,
-            (i === 4 ? "<b>✦</b>" : icon(i)) + names[i],
+            (i === 4 ? "<b>✦</b>" : icon(i)) + subjectText(i, p.grade),
             (i === p.mode ? "chosen " : "") + "mode m" + i,
           ),
         )
@@ -200,11 +204,15 @@ function home() {
       "</div>" +
       btn(
         "start",
-        sym("play") + "はじめる <small>" + p.sec + "びょう</small>",
+        sym("play") +
+          jp("始[はじ]める") +
+          " <small>" +
+          jp(p.sec + "秒[びょう]") +
+          "</small>",
         "primary launch",
       ) +
       "<nav>" +
-      btn("history", sym("book") + "きろく・ふくしゅう") +
+      btn("history", sym("book") + jp("記[き]ろく・ふく習[しゅう]")) +
       btn("awards", sym("trophy") + "クリアゲッター") +
       '</nav></section><small id="offline"></small></div>',
     "home",
@@ -213,25 +221,33 @@ function home() {
 }
 function players() {
   pop(
-    "<h2>だれが あそぶ？</h2>" +
+    "<h2>" +
+      jp("だれが 遊[あそ]ぶ？") +
+      "</h2>" +
       state.players
         .map((x, i) =>
           btn("player:" + i, esc(x.name) + (x === p ? " ✓" : ""), "wide"),
         )
         .join("") +
       '<p><input id="name" placeholder="ニックネーム" maxlength="16"></p>' +
-      btn("add", "あたらしく つくる") +
-      btn("rename", "なまえを かえる") +
+      btn("add", jp("新[あたら]しく 作[つく]る")) +
+      btn("rename", jp("名[な]前[まえ]を かえる")) +
       closeBtn(),
   );
 }
 function settings() {
   pop(
-    '<h2>せってい</h2><label>じかん（10〜600びょう）<input id="sec" type="number" min="10" max="600" value="' +
+    "<h2>せってい</h2><label>" +
+      jp("時間[じかん]（10〜600秒[びょう]）") +
+      '<input id="sec" type="number" min="10" max="600" value="' +
       p.sec +
       '"></label><label><input type="checkbox" id="sound" ' +
       (p.sound ? "checked" : "") +
-      '>こうかおん</label><label>おんりょう<input id="volume" type="range" value="' +
+      ">" +
+      jp("こうか音[おん]") +
+      "</label><label>" +
+      jp("音[おん]りょう") +
+      '<input id="volume" type="range" value="' +
       p.volume +
       '"></label>' +
       btn("apply", "ほぞん", "primary") +
@@ -239,14 +255,22 @@ function settings() {
       "<hr><p>このブラウザに ほぞんずみ</p>" +
       "<fieldset><legend>「" +
       esc(p.name) +
-      "」さん ひとりぶん</legend>" +
-      btn("export-player", "ひとりぶんの バックアップ") +
-      '<label>ひとりぶんを もどす<input id="import-player" type="file" accept=".json"></label>' +
-      btn("undo-player", "このひとの もどす まえの データへ") +
-      "</fieldset><fieldset><legend>ぜんいんぶん</legend>" +
-      btn("export", "ぜんいんの バックアップ") +
-      '<label>ぜんいんぶんを もどす<input id="import" type="file" accept=".json"></label>' +
-      btn("undo", "ぜんいんの もどす まえの データへ") +
+      "」さん " +
+      jp("一人[ひとり]分[ぶん]") +
+      "</legend>" +
+      btn("export-player", jp("一人[ひとり]分[ぶん]の バックアップ")) +
+      "<label>" +
+      jp("一人[ひとり]分[ぶん]を もどす") +
+      '<input id="import-player" type="file" accept=".json"></label>' +
+      btn("undo-player", jp("この人[ひと]の もどす 前[まえ]の データへ")) +
+      "</fieldset><fieldset><legend>" +
+      jp("全員[ぜんいん]分[ぶん]") +
+      "</legend>" +
+      btn("export", jp("全員[ぜんいん]の バックアップ")) +
+      "<label>" +
+      jp("全員[ぜんいん]分[ぶん]を もどす") +
+      '<input id="import" type="file" accept=".json"></label>' +
+      btn("undo", jp("全員[ぜんいん]の もどす 前[まえ]の データへ")) +
       "</fieldset>" +
       '<p><a href="assets/OFL.txt" target="_blank">Klee One / OFL</a></p>',
   );
@@ -263,7 +287,7 @@ function confirmImport(x, personal = false) {
         : x.scope !== undefined || x.player !== undefined
     ) {
       pop(
-        (personal ? "ひとりぶん" : "ぜんいんぶん") +
+        jp(personal ? "一人[ひとり]分[ぶん]" : "全員[ぜんいん]分[ぶん]") +
           "の ファイルを えらんでね。" +
           closeBtn(),
       );
@@ -364,23 +388,33 @@ function confirmImport(x, personal = false) {
     }
     pending = x;
     const message = personal
-      ? "<h2>ひとりぶんを もどす</h2><p>いまの「" +
+      ? "<h2>" +
+        jp("一人[ひとり]分[ぶん]を もどす") +
+        "</h2><p>" +
+        jp("今[いま]の") +
+        "「" +
         esc(p.name) +
         "」さんの データを<br>「" +
         esc(x.player.name) +
-        "」さんの データに いれかえますか？</p><p>ほかの ひとの データは そのままです。</p>"
-      : "<p>ぜんいんの データを いれかえますか？</p>";
+        "」さんの データに " +
+        jp("入[い]れかえますか？") +
+        "</p><p>" +
+        jp("ほかの 人[ひと]の データは そのままです。") +
+        "</p>"
+      : "<p>" + jp("全員[ぜんいん]の データを 入[い]れかえますか？") + "</p>";
     pop(
       message +
         closeBtn() +
         btn(
           "restore",
-          personal ? "ひとりぶんを いれかえる" : "ぜんいんを いれかえる",
+          personal
+            ? jp("一人[ひとり]分[ぶん]を 入[い]れかえる")
+            : jp("全員[ぜんいん]を 入[い]れかえる"),
           "primary",
         ),
     );
   } catch {
-    pop("この データは つかえません。" + closeBtn());
+    pop(jp("この データは 使[つか]えません。") + closeBtn());
   }
 }
 document.onchange = async ({ target }) => {
@@ -445,7 +479,7 @@ async function start(from, review = false) {
         )
       ) {
         r = null;
-        pop("もんだいが たりません。" + closeBtn());
+        pop(jp("問題[もんだい]が たりません。") + closeBtn());
         return;
       }
   p.log.unshift(r);
@@ -456,11 +490,16 @@ async function start(from, review = false) {
 function tick() {
   if (view !== "play" || !deadline || !r) return;
   remaining = Math.max(0, Math.min(remaining, deadline - Date.now()));
-  document.querySelector("#time").textContent = remaining
-    ? Math.ceil(remaining / 1000) + "びょう"
-    : "さいごの もんだい";
-  if (!remaining && document.querySelector("#next"))
-    document.querySelector("#next").textContent = "けっかを みる";
+  const time = document.querySelector("#time");
+  const seconds = String(Math.ceil(remaining / 1000));
+  if (time.dataset.seconds !== seconds) {
+    time.dataset.seconds = seconds;
+    time.innerHTML = jp(
+      remaining ? seconds + "秒[びょう]" : "さい後[ご]の 問題[もんだい]",
+    );
+    if (!remaining && document.querySelector("#next"))
+      document.querySelector("#next").innerHTML = jp("けっかを 見[み]る");
+  }
 }
 setInterval(tick, 150);
 document.addEventListener("visibilitychange", tick);
@@ -510,7 +549,10 @@ async function next() {
 }
 let beforeOrder;
 function mathText(x) {
-  return esc(x).replace(
+  return fractionMarkup(esc(x)).replaceAll("分の", jp("分[ぶん]の"));
+}
+function fractionMarkup(x) {
+  return x.replace(
     /(?:(\d+)[と ])?(\d+)(分の|\/)(\d+)/g,
     (_, w, a, op, b) =>
       (w || "") +
@@ -524,11 +566,11 @@ function mathText(x) {
 function problem(q) {
   return (
     "<small>" +
-    esc(q.title) +
+    lesson(q, "title") +
     '</small><h2 class="question">' +
-    mathText(q.q) +
+    lesson(q, "q", true) +
     "</h2>" +
-    diagram(q.fig)
+    diagram(q.fig, r.grade)
   );
 }
 function play() {
@@ -541,31 +583,35 @@ function play() {
     btn("leave", sym("home") + "もどる", "glass") +
     "<strong>" +
     icon(q.s) +
-    names[q.s] +
+    subjectText(q.s) +
     " ・ " +
-    r.rows.length +
-    'もんめ</strong><b id="time" class="glass">' +
-    (r.review ? "ふくしゅう" : "") +
+    jp(r.rows.length + "問[もん]目[め]") +
+    '</strong><b id="time" class="glass">' +
+    (r.review ? jp("ふく習[しゅう]") : "") +
     '</b></header><section class="panel quiz"><div>' +
     problem(q) +
     "</div><div>";
   if (x.paid)
     html +=
-      '<div class="correct"><b>◯ せいかい！</b><span><i class="coin c' +
+      '<div class="correct"><b>' +
+      jp("◯ 正[せい]かい！") +
+      '</b><span><i class="coin c' +
       q.s +
       '">★</i> +' +
       x.paid +
       "</span><h3>" +
       solution(q) +
       "</h3>" +
-      esc(q.why) +
+      lesson(q, "why") +
       '</div><button class="primary wide" data-act="next" id="next">' +
-      (r.review && !queue.length ? "けっかを みる" : "つぎへ") +
+      jp(r.review && !queue.length ? "けっかを 見[み]る" : "次[つぎ]へ") +
       " ›</button>";
   else {
     html +=
       '<div class="message" role="status">' +
-      (z ? "× " + esc(z.error || z.hint || "もういちど かんがえよう") : "") +
+      (z
+        ? "× " + jp(mathReading(z.error || z.hint || "もういちど かんがえよう"))
+        : "") +
       "</div>";
     if (x.opts)
       html +=
@@ -574,7 +620,7 @@ function play() {
           .map((v, i) =>
             btn(
               "pick:" + i,
-              "<b>" + "１２３"[i] + "</b>" + esc(v),
+              "<b>" + "１２３"[i] + "</b>" + choice(q, v),
               "",
               x.tries.some((t) => t.key === v),
             ),
@@ -603,23 +649,38 @@ function play() {
           "/",
         ]
           .map((k) =>
-            btn("key:" + k, k === "分の" ? ruby("分", "ぶん") + "の" : k),
+            btn(
+              "key:" + k,
+              k === "分の"
+                ? jp("分[ぶん]の")
+                : k === "けす"
+                  ? jp("消[け]す")
+                  : k,
+            ),
           )
           .join("") +
         "</div>" +
-        btn("send", "こたえる", "primary wide" + (z ? " shake" : ""), true) +
-        "<small>F：ぶんの　M：と　Enter：こたえる</small>";
+        btn(
+          "send",
+          jp("答[こた]える"),
+          "primary wide" + (z ? " shake" : ""),
+          true,
+        ) +
+        "<small>" +
+        jp("F：分[ぶん]の　M：と　Enter：答[こた]える") +
+        "</small>";
   }
   draw(html + "</div></section>", "play");
   tick();
   if (!q.opts && !x.paid) showFields();
 }
 function solution(q) {
+  if (q.opts) return choice(q, q.ans[0]);
   return q.ans
     .map((v, i) =>
       q.id === "余"
-        ? esc(q.units[i]) + " " + mathText(v)
-        : mathText(v) + " " + esc(q.units?.[i] || ""),
+        ? jp(mathReading(q.units[i], v)) + " " + mathText(v)
+        : mathText(v) + " " + jp(mathReading(q.units?.[i] || "", v)),
     )
     .join("　");
 }
@@ -629,7 +690,7 @@ function showFields() {
     .map((v, i) =>
       btn(
         "field:" + i,
-        mathText(v || "？") + " " + esc(q.units[i]),
+        mathText(v || "？") + " " + jp(mathReading(q.units[i], v)),
         i === active ? "chosen" : "",
       ),
     )
@@ -719,16 +780,17 @@ function label(l) {
   return (
     gradeText(l.grade) +
     " " +
-    names[l.mode] +
+    subjectText(l.mode, l.grade) +
     " " +
-    (l.review ? "ふくしゅう" : l.sec + "びょう") +
+    jp(l.review ? "ふく習[しゅう]" : l.sec + "秒[びょう]", l.grade) +
     " " +
-    (l.status === "done" ? "" : "（とちゅう）")
+    (l.status === "done" ? "" : jp("（と中[ちゅう]）", l.grade))
   );
 }
 function history() {
+  r = null;
   page(
-    "きろく・ふくしゅう",
+    jp("記[き]ろく・ふく習[しゅう]"),
     p.log
       .map((l, i) =>
         btn(
@@ -741,33 +803,58 @@ function history() {
           "wide",
         ),
       )
-      .join("") || "まだ きろくが ありません。",
+      .join("") || jp("まだ 記[き]ろくが ありません。"),
     "history",
   );
+}
+// Award names are also stored as inventory keys. Translate only for display.
+function awardText(name) {
+  const words = {
+    こくご: "国語[こくご]",
+    さんすう: "算数[さんすう]",
+    りか: "理科[りか]",
+    しゃかい: "社会[しゃかい]",
+    いっぱつ: "一[いっ]発[ぱつ]",
+    せいかい: "正[せい]かい",
+    べんきょう: "勉[べん]強[きょう]",
+    "した ひ": "した 日[ひ]",
+    もん: "問[もん]",
+    さいご: "さい後[ご]",
+    うわぎ: "上[うわ]着[ぎ]",
+    きねん: "記[き]ねん",
+    ほんだな: "本[ほん]だな",
+    へや: "部屋[へや]",
+    かぐ: "家[か]具[ぐ]",
+  };
+  for (const [kana, marked] of Object.entries(words))
+    name = name.replace(kana, marked);
+  return jp(name);
 }
 function badge(i, j) {
   const { amount, item } = prize(i, j);
   return (
-    axes[i] +
+    awardText(axes[i]) +
     " × " +
     marks[j] +
     "<br>４しゅるい × " +
     amount +
     "まい " +
-    (item ? "＋ " + item : "")
+    (item ? "＋ " + awardText(item) : "")
   );
 }
 function awards() {
   page(
     "クリアゲッター",
-    "<p>10もん れんぞくまで あと " +
+    "<p>" +
+      jp("10問[もん] れんぞくまで あと ") +
       (10 - p.run) +
-      " もん</p>" +
+      jp(" 問[もん]") +
+      "</p>" +
       axes
         .map(
           (name, i) =>
             "<details><summary>" +
-            name +
+            awardText(name) +
             "　" +
             p.stats[i] +
             "</summary>" +
@@ -798,35 +885,49 @@ function result(i) {
     Math.max(0, Math.floor(((r.end || r.last || r.start) - r.start) / 1000)) ||
     0;
   page(
-    r.review ? "ふくしゅうの けっか" : "クエストの きろく",
+    jp(r.review ? "ふく習[しゅう]の けっか" : "クエストの 記[き]ろく"),
     "<h3>" +
       label(r) +
-      '</h3><div class="stats"><span>もんだい<b>' +
+      '</h3><div class="stats"><span>' +
+      jp("問題[もんだい]") +
+      "<b>" +
       r.rows.length +
-      "</b></span><span>いっぱつせいかい<b>" +
+      "</b></span><span>" +
+      jp("一[いっ]発[ぱつ]正[せい]かい") +
+      "<b>" +
       first +
-      "</b></span><span>ときなおし<b>" +
+      "</b></span><span>" +
+      jp("とき直[なお]し") +
+      "<b>" +
       wrong +
       "</b></span></div>" +
-      "<p>こたえた かいすう " +
+      "<p>" +
+      jp("答[こた]えた 回数[かいすう] ") +
       r.rows.reduce((n, x) => n + x.tries.length, 0) +
-      " かい<br>まちがい・にゅうりょくミスの あった もんだい " +
+      jp(" 回[かい]") +
+      "<br>" +
+      jp("まちがい・入力[にゅうりょく]ミスの あった 問題[もんだい] ") +
       r.rows.filter((x) => x.tries.some((t) => !t.ok)).length +
-      " もん<br>" +
+      jp(" 問[もん]") +
+      "<br>" +
       (r.review
         ? ""
-        : "しゅつだい " + Math.min(elapsed, r.sec) + "びょう ・ ") +
-      "ぜんたい " +
-      elapsed +
-      "びょう</p>" +
+        : jp(
+            "出[しゅつ]題[だい] " + Math.min(elapsed, r.sec) + "秒[びょう] ・ ",
+          )) +
+      jp("全体[ぜんたい] ") +
+      jp(elapsed + "秒[びょう]") +
+      "</p>" +
       btn(
         "review",
-        "ふくしゅうする（" + wrong + "もん）",
+        jp("ふく習[しゅう]する（" + wrong + "問[もん]）"),
         "primary wide",
         !wrong,
       ) +
-      btn("replay", "もういちど プレイ", "wide") +
-      "<h3>せいかいコイン</h3>" +
+      btn("replay", jp("もう一[いち]度[ど] プレイ"), "wide") +
+      "<h3>" +
+      jp("正[せい]かいコイン") +
+      "</h3>" +
       coins(r.gain, true) +
       (r.badges.length
         ? "<h3>クリアゲッター</h3>" +
@@ -835,9 +936,13 @@ function result(i) {
             .map((id) => "<p>★ " + badge(...id.split("-").map(Number)) + "</p>")
             .join("")
         : "") +
-      "<h3>いまの コイン</h3>" +
+      "<h3>" +
+      jp("今[いま]の コイン") +
+      "</h3>" +
       coins(p.coins) +
-      "<h3>もんだいの おさらい</h3>" +
+      "<h3>" +
+      jp("問題[もんだい]の おさらい") +
+      "</h3>" +
       r.rows
         .map(
           (x, j) =>
@@ -846,28 +951,31 @@ function result(i) {
             " " +
             (j + 1) +
             "　" +
-            esc(x.q.q) +
+            lesson(x.q, "q") +
             "</summary>" +
             problem(x.q) +
-            "<p>こたえ　" +
+            "<p>" +
+            jp("答[こた]え　") +
             solution(x.q) +
             "<br>" +
-            esc(x.q.why) +
+            lesson(x.q, "why") +
             "</p>" +
             x.tries
               .map(
                 (t) =>
                   "<p>" +
-                  (t.ok ? "○" : t.error ? "にゅうりょくミス" : "×") +
+                  (t.ok ? "○" : t.error ? jp("入力[にゅうりょく]ミス") : "×") +
                   " " +
-                  mathText(t.input.join("・")) +
+                  (x.q.opts
+                    ? choice(x.q, t.input[0])
+                    : mathText(t.input.join("・"))) +
                   "</p>",
               )
               .join("") +
             "</details>",
         )
         .join("") +
-      btn("history", "きろくへ", "wide"),
+      btn("history", jp("記[き]ろくへ"), "wide"),
     "result",
   );
 }
@@ -923,7 +1031,7 @@ async function action(a, k) {
         db.transaction("game").objectStore("game").get(key),
       );
       if (!saved)
-        return pop("もどす まえの データは ありません。" + closeBtn());
+        return pop(jp("もどす 前[まえ]の データは ありません。") + closeBtn());
       return confirmImport(saved, personal);
     }
     case "restore": {
@@ -957,8 +1065,10 @@ async function action(a, k) {
       return start(p.log[index], a === "review");
     case "leave":
       return pop(
-        "<h3>ここで おわる？</h3><p>もらった コインは のこるよ。</p>" +
-          btn("quit", "おわる") +
+        "<h3>" +
+          jp("ここで 終[お]わる？") +
+          "</h3><p>もらった コインは のこるよ。</p>" +
+          btn("quit", jp("終[お]わる")) +
           btn("close", "つづける", "primary"),
       );
     case "quit":
@@ -1013,9 +1123,9 @@ async function offline() {
       updateViaCache: "none",
     });
     await navigator.serviceWorker.ready;
-    if (reg.active) el.textContent = "✦ オフラインで あそべます";
+    if (reg.active) el.innerHTML = jp("✦ オフラインで 遊[あそ]べます");
   } catch {
-    el.textContent = "オフラインの じゅんびが できませんでした";
+    el.innerHTML = jp("オフラインの じゅんびが できませんでした");
   }
 }
 init().catch(failure);

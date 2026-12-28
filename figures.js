@@ -1,13 +1,53 @@
-function diagram(fig) {
+function diagram(fig, grade) {
   if (!fig) return "";
   const [type, a, b, c, k] = fig;
+  const names = {
+    いえ: "家",
+    こうえん: "公園",
+    えき: "駅",
+    がっこう: "学校",
+    としょかん: "図書館",
+    あか: "赤",
+    あお: "青",
+    みどり: "緑",
+  };
+  // SVG text has no native ruby layout. Draw the reading on its own baseline.
+  function caption(x, y, value) {
+    if (!grade) return value;
+    const word = names[value];
+    let reading = value,
+      base = word;
+    if (typeof value === "string" && value.endsWith("ねん")) {
+      reading = "ねん";
+      base = value.slice(0, -2) + "年";
+      x += 16;
+    } else if (value === "ほしの かず（こ）" && grade >= 2) {
+      base = "星の 数（こ）";
+      reading = "ほしの かず";
+      x -= 18;
+    } else if (value === "まほうの まちの ねんぴょう") {
+      base = "まほうの 町の 年表";
+      reading = "まちの ねんぴょう";
+      x += 29;
+    } else if (!word || !knows(word, grade)) return value;
+    return (
+      base +
+      '<tspan x="' +
+      x +
+      '" y="' +
+      (y - 14) +
+      '" font-size="8">' +
+      reading +
+      "</tspan>"
+    );
+  }
   const text = (x, y, t) =>
     '<text x="' +
     x +
     '" y="' +
     y +
     '" fill="#343352" text-anchor="middle" font-size="14" stroke="none">' +
-    t +
+    caption(x, y, t) +
     "</text>";
   const line = (x, y, u, v) =>
     '<path d="M' + x + " " + y + "L" + u + " " + v + '"/>';
@@ -39,26 +79,26 @@ function diagram(fig) {
         line(10, 60, 290, 60);
       ["いえ", "こうえん", "えき", "がっこう"].forEach((n, i) => {
         const x = 80 + (i % 2) * 140,
-          y = i < 2 ? 24 : 81;
+          y = i < 2 ? 19 : 76;
         body +=
           (i === 1
             ? line(x, y + 10, x, y) + circle(x, y - 3, 11, "#7edaac")
             : rect(x - 16, y - 9, 32, 19, colors[i % 3]) +
               rect(x - 4, y, 8, 10, "white") +
-              rect(x - 19, y - 13, 38, 5, "#f7b870")) + text(x, y + 28, n);
+              rect(x - 19, y - 13, 38, 5, "#f7b870")) + text(x, y + 36, n);
       });
       break;
     case "town":
       label = "まちの れきし";
       body =
-        text(150, 18, "まほうの まちの ねんぴょう") +
+        text(150, 23, "まほうの まちの ねんぴょう") +
         line(12, 65, 288, 65) +
         ["こうえん", "えき", "としょかん"]
           .map(
             (name, i) =>
               text(52 + i * 98, 48, 1970 + i * 20 + "ねん") +
               circle(52 + i * 98, 65, 6, colors[i]) +
-              text(52 + i * 98, 93, name),
+              text(52 + i * 98, 102, name),
           )
           .join("");
       break;
@@ -231,9 +271,9 @@ function diagram(fig) {
       break;
     default:
       label = "ほしの かず（こ）";
-      body = text(150, 14, label);
+      body = text(150, 23, label);
       if (type === "bars") {
-        h = 175;
+        h = 179;
         body += range(10)
           .map(
             (i) =>
@@ -244,15 +284,15 @@ function diagram(fig) {
       }
       body += [a, b, c]
         .map((n, i) => {
-          let y = i * 31 + 40,
+          let y = i * 31 + 48,
             x = 85 + i * 70;
           if (type === "bars")
             return (
               rect(x - 20, 146 - n * 13, 40, n * 13, colors[i]) +
-              text(x, 166, labels[i])
+              text(x, 172, labels[i])
             );
           return (
-            text(60, y, labels[i]) +
+            text(60, y + 4, labels[i]) +
             (type === "table"
               ? rect(115, y - 19, 100, 27, "white") + text(165, y, n)
               : range(n)

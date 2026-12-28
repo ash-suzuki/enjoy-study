@@ -145,7 +145,7 @@ header h2 {
   flex-wrap: wrap;
 }
 .coins span,
-.correct span {
+.correct > span:not(.jp) {
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -379,6 +379,35 @@ nav button + button {
 .quiz small {
   color: #7254ae;
 }
+.jp {
+  line-break: strict;
+  word-break: normal;
+  min-width: 0;
+}
+.phrase {
+  display: inline-block;
+  max-width: 100%;
+  vertical-align: baseline;
+  overflow-wrap: anywhere;
+}
+ruby {
+  white-space: nowrap;
+}
+.question,
+.choices .jp,
+.correct .jp,
+dialog p {
+  text-wrap: balance;
+}
+.question .jp,
+.choices .jp,
+.correct .jp,
+.list .jp {
+  line-height: 1.85;
+}
+.choices {
+  grid-template-columns: minmax(0, 1fr);
+}
 .question {
   font-size: clamp(23px, 3vw, 33px);
   line-height: 1.55;
@@ -400,7 +429,7 @@ nav button + button {
 }
 .choices button {
   position: relative;
-  padding: 12px 32px;
+  padding: 9px 38px;
   font-size: 1.24em;
 }
 .choices b {
@@ -455,7 +484,7 @@ nav button + button {
   color: #be2962;
   margin-right: 14px;
 }
-.correct span {
+.correct > span:not(.jp) {
   font-size: 23px;
 }
 .wide {
@@ -472,7 +501,7 @@ nav button + button {
   background: #f3edff;
   font-size: 0.85em;
 }
-.stats span {
+.stats > span {
   flex: 1;
 }
 .stats b {
@@ -639,7 +668,7 @@ hr {
   }
   .grades button,
   .mode {
-    font-size: 17px;
+    font-size: clamp(13px, 4.35vw, 17px);
     border-radius: 13px;
   }
   .subject {
@@ -748,6 +777,15 @@ button.primary:disabled {
   }
 }
 @media (max-width: 375px) {
+  .play header .subject {
+    display: none;
+  }
+  .choices button {
+    font-size: 18px;
+  }
+  .quiz .question {
+    font-size: 20px;
+  }
   .home .coins {
     font-size: 12px;
     gap: 6px;

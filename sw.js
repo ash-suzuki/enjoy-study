@@ -1,11 +1,12 @@
 const scope = self.registration.scope;
 const prefix = "hoshisaki-" + scope + "-";
-const key = prefix + "6";
+const key = prefix + "7";
 const files = [
   "index.html",
   "manifest.webmanifest",
   "style.css",
   "engine.js",
+  "reading.js",
   "app.js",
   "figures.js",
   "questions.js",
