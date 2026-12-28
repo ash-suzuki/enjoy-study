@@ -103,6 +103,22 @@ with sync_playwright() as pw:
             el.offsetHeight < parseFloat(getComputedStyle(el).lineHeight)*1.6, el.outerHTML);
         }
       }
+      // A passage can span several lines. The task stays outside the
+      // quotation, even when it begins with another quote or a word like もう.
+      const passages = bank.filter(q => q.s === 0 && q.g === 3).map(q => {
+        const full = lesson(q, "q", true);
+        const lines = full.split("<br>").map(line => base(line).replace(/\s/g, ""));
+        check(base(lesson(q, "q")).replace(/\s/g, "") === lines.join(""), q.id);
+        return lines.join("|");
+      });
+      for (const expected of [
+        "「赤い花と白い花。|もらったのは白い方。」|何色？",
+        "「あきが『おはよう』と言った。」|誰が言った？",
+        "「花はまだつぼみ。」|もう咲いた？",
+        "「雨の日は廊下が滑る。|そこで入口にマットを置いた。」|対策は？",
+        "「苗に毎朝水をやった。|この作業を兄も手伝った。」|「この作業」とは？",
+        "「春はあけぼの。」の「あけぼの」が指す時間は？",
+      ]) check(passages.includes(expected), expected);
       check(original === JSON.stringify(bank),"question mutation");
       check(!jp('<img src=x>').includes("<img"),"unescaped text");
       const particle = bank.find(q=>q.q.startsWith("がっこう□"));

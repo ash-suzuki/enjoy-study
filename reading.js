@@ -15,9 +15,15 @@ function jp(source, prompt = false) {
     .replace(/(何\[なん\]) (?=[a-zA-Z])/g, "$1\u00a0")
     .replace(/ (が|と|は|の|で|に|を|から|だけ)(?= |[。？！]|$)/g, "\u00a0$1")
     .replace(/ ([＋−×÷＝]) /g, "\u00a0$1\u00a0")
-    .replace(/([。？！]」?)(?![」！？。、\s]|と |$)/g, prompt ? "$1\n" : "$1|")
+    // Break after the entire quotation, keeping attached particles such as
+    // 「春はあけぼの。」の with the quoted text.
+    .replace(
+      /([。？！]」)(?![のがはをにでとも][ 「『一-龥]|[』！？。、]|$) */g,
+      prompt ? "$1\n" : "$1|",
+    )
+    .replace(/([。？！])(?![」』！？。、\s]|と |$)/g, prompt ? "$1\n" : "$1|")
     .replace(/」(?=「)/g, "」|")
-    .replace(/(で|は|の)(?=「)/g, "$1|")
+    .replace(/(で|は|の|が)(?=[「『])/g, "$1|")
     .replace(/、(?=[^ 」、])/g, "、|");
   return (
     '<span class="jp">' +
