@@ -208,7 +208,12 @@ function generate(grade, g, id, seed = Math.floor(Math.random() * 4294967296)) {
         "４つの かどが ちょっかく。たてと よこは ちがう ながさ。",
         [],
         ["rect", a, a + b],
-        ["ちょうほうけい", "せいほうけい", "ちょっかくさんかくけい"],
+        [
+          "ちょうほうけい",
+          "せいほうけい",
+          "ちょっかくさんかくけい",
+          "ひしがた",
+        ],
       );
     case "正三角":
       return out(
@@ -309,7 +314,7 @@ function generate(grade, g, id, seed = Math.floor(Math.random() * 4294967296)) {
             .map(() => pick(0, 2))
             .concat(target),
         ),
-        names = ["さんかく", "しかく", "まる"];
+        names = ["さんかく", "しかく", "まる", "ごかくけい"];
       if (id === "形")
         return out(
           "★ が なかに あるのは どの かたち？",
@@ -372,7 +377,12 @@ function generate(grade, g, id, seed = Math.floor(Math.random() * 4294967296)) {
         "２つだけ ながさが おなじだね。",
         [],
         ["triangle", x],
-        ["にとうへんさんかくけい", "せいさんかくけい", "せいほうけい"],
+        [
+          "にとうへんさんかくけい",
+          "せいさんかくけい",
+          "せいほうけい",
+          "ちょっかくさんかくけい",
+        ],
       );
     }
     case "時計": {

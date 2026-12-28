@@ -22,13 +22,13 @@ for s, name in [(0,'ja'),(2,'science'),(3,'social')]:
         if row[0].startswith('#'):
             g, grade, heading, *fig = row
             continue
-        q,a,b,c,why = map(original, row)
+        q,a,b,c,d,why = map(original, row)
         title = original(heading)
-        assert all(row) and len({a,b,c}) == 3 and ('□' not in q or q.count('□')==1), row
+        assert all(row) and len({a,b,c,d}) == 4 and ('□' not in q or q.count('□')==1), row
         key = hashlib.sha256(q.encode()).hexdigest()[:14]
         prompt, *options, explanation = map(display, row)
         lessons[key] = dict(title=display(heading), q=prompt, opts=options, why=explanation)
-        items.append(dict(id=key,s=s,g=int(g[1:]),grade=int(grade),title=title,q=q,opts=[a,b,c],ans=[a],why=why,fig=fig or None))
+        items.append(dict(id=key,s=s,g=int(g[1:]),grade=int(grade),title=title,q=q,opts=[a,b,c,d],ans=[a],why=why,fig=fig or None))
 # KANJI
 # 「学年別漢字配当表」順。複数の文字が同じ熟語にある場合はまとめる。
 lines=(root/'data/kanji.txt').read_text().splitlines()
@@ -61,7 +61,7 @@ with (root/'data/reading_choices.csv').open() as file:
     for row in csv.DictReader(file):
         word = row['出題語']
         assert word not in choices, word
-        choices[word] = [row['誤答1'], row['誤答2']]
+        choices[word] = [row['誤答1'], row['誤答2'], row['誤答3']]
 
 for word,(grade,reading) in readings.items():
     if any(q['q']==word and q['ans']==[reading] for q in items):
@@ -75,7 +75,7 @@ for item in items:
         continue
     kana = re.split('[一-龥]+', item['q'])
     pattern = '[ぁ-ん]+'.join(kana)
-    assert len(set(item['opts'])) == 3, item
+    assert len(set(item['opts'])) == 4, item
     assert all(re.fullmatch(pattern, opt) for opt in item['opts']), item
     allowed = set(''.join(by_grade[:item['grade']]))
     assert set(re.findall('[一-龥]', item['q'])) <= allowed, item['q']

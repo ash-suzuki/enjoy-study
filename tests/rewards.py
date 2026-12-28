@@ -1,0 +1,90 @@
+"""Check the shared balance, reward totals, four choices and Web Audio in Chromium."""
+import os
+import shutil
+from playwright.sync_api import sync_playwright
+
+
+with sync_playwright() as pw:
+    browser = pw.chromium.launch(executable_path=shutil.which("chromium"))
+    page = browser.new_page(viewport={"width": 390, "height": 844}, has_touch=True)
+    page.set_default_timeout(5000)
+    page.add_init_script("""{
+      window.notes = [];
+      const start = OscillatorNode.prototype.start;
+      OscillatorNode.prototype.start = function (when) {
+        notes.push([this.type, this.frequency.value, when]);
+        return start.call(this, when);
+      };
+    }""")
+    page.goto(os.getenv("QUIZ_URL", "http://localhost:4173/"))
+    page.wait_for_selector(".launch")
+    page.evaluate("document.fonts.ready")
+
+    def click(action):
+        page.locator(f'[data-act="{action}"]').tap()
+        page.wait_for_function("!busy")
+
+    def balance():
+        assert page.locator("header .coins .value").all_text_contents() == page.evaluate(
+            "p.coins.map(String)")
+        assert page.evaluate("""() => {
+          const box = document.querySelector("header .coins").getBoundingClientRect();
+          return Math.abs(box.x + box.width/2 - innerWidth/2) < 1 && box.y >= 0;
+        }""")
+
+    for width in [320, 390, 768, 1280]:
+        page.set_viewport_size({"width": width, "height": 800})
+        balance()
+        assert page.locator(".modes button").first.locator(".subject").count() == 4
+        assert page.locator("nav img").evaluate("img=>img.naturalWidth>0")
+    click("mode:0")
+    assert page.evaluate("notes.length") == 2
+    click("start")
+    balance()
+    # Put the correct choice fourth to exercise the new shortcut deterministically.
+    page.evaluate("""() => {
+      const row = r.rows[0];
+      row.opts = [...row.q.opts.slice(1),row.q.ans[0]];
+      play();
+    }""")
+    page.keyboard.press("1")
+    page.wait_for_selector(".choices button:disabled")
+    page.wait_for_function("!busy")
+    page.keyboard.press("4")
+    page.wait_for_selector("#next")
+    page.wait_for_function("!busy")
+    balance()
+    page.evaluate("deadline = Date.now()-1; tick(); notes.length = 0")
+    click("next")
+    balance()
+    melody = page.evaluate("notes.slice(-10)")
+    assert [note[:2] for note in melody] == [
+        ["sine", f] for f in [523,587,659,698,784,880,988,1046,784,1046]]
+    assert all(a[2] < b[2] for a,b in zip(melody, melody[1:]))
+    assert page.locator(".stats b").all_text_contents() == ["1","0"]
+    assert page.locator(".earned b").all_text_contents() == page.evaluate(
+        'p.coins.map(n=>"+"+n)')
+    page.locator(".result details:not(.bonus) summary").tap()
+    assert page.evaluate("""() => {
+      const size = s=>parseFloat(getComputedStyle(document.querySelector(s)).fontSize);
+      return size(".answer")>size(".why") && size(".question")>size(".why");
+    }""")
+    click("home")
+    click("awards")
+    balance()
+    page.locator("summary").first.tap()
+    assert page.locator(".prize").first.locator(".coin").count() == 4
+    click("home")
+    click("settings")
+    page.uncheck("#sound")
+    click("apply")
+    page.evaluate("notes.length=0")
+    click("history")
+    click("result:0")
+    click("review")
+    click("pick:"+str(page.evaluate("r.rows[0].opts.indexOf(r.rows[0].q.ans[0])")))
+    click("next")
+    assert page.evaluate("notes.length") == 0
+    assert page.locator(".stats b").all_text_contents() == ["1","1"]
+    browser.close()
+    print("Balances, totals, fourth shortcut, review, sine fanfare and mute OK")

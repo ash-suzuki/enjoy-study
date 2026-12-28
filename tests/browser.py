@@ -17,7 +17,7 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as tmp:
         q=t.evaluate('r.rows.at(-1)')
         if q['opts']:
             k=q['opts'].index(q['q']['ans'][0])
-            if miss: click('pick:'+str((k+1)%3))
+            if miss: click('pick:'+str((k+1)%len(q['opts'])))
             click('pick:'+str(k))
         else:
             if miss:

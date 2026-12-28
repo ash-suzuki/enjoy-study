@@ -109,16 +109,55 @@ nav,
   gap: 10px;
 }
 header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  position: sticky;
+  top: 6px;
+  z-index: 2;
   max-width: 1400px;
   margin: auto;
 }
-header strong {
-  display: flex;
+header > :first-child {
+  justify-self: start;
+}
+header > :nth-child(3) {
+  justify-self: end;
+}
+header [data-act="players"]:after {
+  content: "⌄";
+}
+.name {
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.progress,
+.prize,
+.all-icons {
+  display: inline-flex;
   align-items: center;
 }
-header h2 {
-  flex: 1;
-  text-align: right;
+.progress {
+  display: flex;
+  justify-content: center;
+  color: #67548c;
+  gap: 3px;
+}
+.progress .subject {
+  width: 36px;
+  height: 36px;
+}
+.value {
+  color: #723bad;
+  font:
+    bold 1.38em/1.1 system-ui,
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+.wide .sym,
+label .sym {
+  vertical-align: middle;
+  margin-inline: 6px;
 }
 .sym {
   width: 1.22em;
@@ -140,11 +179,16 @@ header h2 {
 }
 .glass {
   color: #503e85;
-  max-width: 34%;
+  min-width: 0;
   line-height: 1.25;
 }
+.coins .value {
+  font-size: 1.08em;
+  color: #543b88;
+}
 .coins {
-  gap: clamp(10px, 2.5vw, 44px);
+  max-width: 55vw;
+  gap: clamp(10px, 2.2vw, 36px);
   cursor: default;
   flex-wrap: wrap;
 }
@@ -197,19 +241,20 @@ header h2 {
   text-align: center;
 }
 .brand {
-  color: #46347d;
-  text-shadow:
-    0 2px white,
-    0 0 12px white,
-    0 0 28px white;
   position: relative;
   isolation: isolate;
-  margin-bottom: 20px;
+  margin: 0 auto 14px;
+}
+.brand img {
+  display: block;
+  width: 100%;
+  height: min(18svh, 164px);
+  object-fit: contain;
 }
 .brand::before {
   content: "";
   position: absolute;
-  inset: -20% 0 -14%;
+  inset: -18% -5% -14%;
   z-index: -1;
   background: radial-gradient(
     ellipse closest-side,
@@ -220,24 +265,6 @@ header h2 {
   );
   filter: blur(8px);
   pointer-events: none;
-}
-.stars {
-  color: #a86823;
-  letter-spacing: 4px;
-}
-h1 {
-  font-size: clamp(31px, 4.4vw, 60px);
-  letter-spacing: 0.04em;
-  line-height: 1.16;
-  margin: 0 0 6px;
-}
-h1 rt {
-  font-size: 0.28em;
-  letter-spacing: 0.16em;
-}
-.brand strong {
-  letter-spacing: 0.21em;
-  color: #914572;
 }
 .panel,
 dialog {
@@ -278,6 +305,16 @@ dialog {
   font-size: 21px;
   padding: 7px;
 }
+.grades .value {
+  font-size: 1.58em;
+  color: #cd3676;
+}
+.grades button:nth-child(2) .value {
+  color: #246bc4;
+}
+.grades button:nth-child(3) .value {
+  color: #008469;
+}
 .chosen {
   border: 2px solid var(--tone, #8c69d8);
   background: var(--tint, #f1eaff);
@@ -310,8 +347,24 @@ dialog {
   flex-direction: row;
   gap: 10px;
 }
-.m4 b {
-  color: #d0932a;
+.mode.m4 .subject {
+  width: clamp(27px, 8vw, 38px);
+  height: clamp(27px, 8vw, 38px);
+}
+.mode.m4 {
+  padding-block: 2px;
+}
+.getter {
+  height: auto;
+  width: min(330px, 100%);
+  vertical-align: middle;
+  mix-blend-mode: multiply;
+}
+nav .getter {
+  width: min(176px, 98%);
+}
+nav button {
+  min-width: 0;
 }
 .m4.chosen:after {
   top: 30%;
@@ -361,6 +414,10 @@ dialog {
   border-radius: 20px;
   padding: 3px 10px;
   background: #a2215b55;
+}
+.launch .value {
+  color: #fff5ad;
+  font-size: 1.2em;
 }
 .launch svg {
   fill: #fff9c5;
@@ -499,7 +556,7 @@ dialog p {
   border-radius: 24px;
   margin: 16px 0;
 }
-.correct b {
+.correct > b {
   font-size: 1.55em;
   color: #be2962;
   margin-right: 14px;
@@ -512,14 +569,83 @@ dialog p {
   margin: 6px 0;
   display: block;
 }
-.list .coins {
-  display: flex;
+.list > h2 {
+  margin: 0 0 0.6em;
+  color: #674980;
+}
+.rewards {
+  border-radius: 22px;
+  padding: 6px 0 16px;
+  background: radial-gradient(
+    ellipse at 50% 85%,
+    #fffdf6 20%,
+    #fff5dd 62%,
+    #ffedeb
+  );
+  border: 1px solid #f8d5ac;
+}
+.get {
+  font:
+    italic 900 clamp(52px, 11vw, 80px)/1.15 Georgia,
+    "Times New Roman",
+    serif;
+  background: linear-gradient(
+    #fff4a0 12%,
+    #e8830a 40%,
+    #ffda64 51%,
+    #b65009 80%
+  );
+  color: transparent;
+  background-clip: text;
+  -webkit-text-stroke: 1px #ac5415;
+  filter: drop-shadow(0 2px #fff) drop-shadow(0 2px 2px #da955966);
+}
+.get:before,
+.get:after {
+  content: "✧ ✦";
+  display: inline-block;
+  font: normal 0.34em/1 serif;
+  vertical-align: middle;
+  color: #f8bb3d;
+  -webkit-text-stroke: 0;
+  margin: 0 0.7em;
+}
+.get:after {
+  transform: scaleX(-1);
+}
+.coins.earned {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  max-width: none;
+  padding: 4px;
+  gap: 0;
+  background: none;
+  border: 0;
+  box-shadow: none;
+}
+.earned > span {
+  flex-direction: column;
+  gap: 10px;
+}
+.earned .coin {
+  width: 1.6em;
+  height: 1.6em;
+  font-size: clamp(20px, 5.5vw, 30px);
+  border-width: 3px;
+}
+.earned .value {
+  font-size: clamp(17px, 5vw, 34px);
+  color: #90440d;
+}
+.earned .value.long {
+  font-size: clamp(14px, 4vw, 29px);
 }
 .stats {
   border-radius: 18px;
   padding: 10px;
   background: #f3edff;
-  font-size: 0.85em;
+  margin: 14px 0;
+  font-size: clamp(17px, 3.4vw, 23px);
 }
 .stats > span {
   flex: 1;
@@ -527,7 +653,61 @@ dialog p {
 .stats b {
   display: block;
   color: #6941ac;
-  font-size: 1.7em;
+  font-size: 1.9em;
+}
+.result .list > h2 .value {
+  font-size: 1.1em;
+}
+.stats > span + span {
+  border-left: 1px solid #d7c7ec;
+}
+.stats > span + span .value {
+  color: #ca326b;
+}
+.actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-bottom: 24px;
+}
+.actions button {
+  padding: 8px 4px;
+  font-size: clamp(15px, 3.6vw, 20px);
+}
+.again {
+  background: linear-gradient(110deg, #f76499, #dc3277);
+  border-color: #ea4488;
+  box-shadow: 0 4px #af2066;
+}
+.bonus {
+  text-align: center;
+}
+.bonus .getter {
+  width: min(230px, 85%);
+}
+.result summary,
+.result .question,
+.answer {
+  font-size: clamp(19px, 3vw, 24px);
+}
+.answer {
+  color: #c12546;
+}
+.why {
+  font-size: 0.93em;
+  color: #605477;
+}
+.prize {
+  gap: 6px;
+}
+.awards summary .value:last-child {
+  float: right;
+}
+.awards details p,
+.bonus p {
+  border-radius: 16px;
+  background: #f6f0ff;
+  padding: 10px;
 }
 details {
   text-align: left;
@@ -615,22 +795,36 @@ hr {
     max-width: 570px;
   }
   .brand {
-    width: 57%;
-    margin: clamp(65px, 20vw, 160px) 0 clamp(35px, 11vw, 88px) auto;
+    width: 55%;
+    margin: 17vw 0 12vw auto;
   }
-  h1 {
-    font-size: min(7.2vw, 48px);
+  .brand img {
+    height: auto;
   }
-  .brand strong {
-    font-size: clamp(12px, 3vw, 18px);
-    letter-spacing: 0.08em;
+  .brand::before {
+    inset: -25% -4% -20% -10%;
+    background: radial-gradient(
+      ellipse 65% 62% at center,
+      #fff 38%,
+      #ffffffd9 65%,
+      transparent
+    );
   }
-  .stars {
-    font-size: 11px;
+}
+@media (min-width: 641px) and (max-width: 900px) and (orientation: portrait) {
+  .brand {
+    width: min(44vw, 310px);
+    margin-block: clamp(64px, 50svh - 360px, 160px)
+      clamp(26px, 50svh - 420px, 88px);
+    margin-right: calc(305px - 50vw);
   }
 }
 /* Keep controls reachable on short laptop screens, even with browser chrome. */
 @media (min-width: 691px) and (orientation: landscape) and (max-height: 860px) {
+  nav .getter {
+    max-height: clamp(42px, 6.2svh, 50px);
+    object-fit: cover;
+  }
   .home {
     padding-block: clamp(6px, 10svh - 53px, 24px);
   }
@@ -640,9 +834,8 @@ hr {
   .brand {
     margin-bottom: clamp(6px, 7svh - 40px, 18px);
   }
-  h1 {
-    font-size: min(4.4vw, 6.6svh);
-    margin-bottom: 2px;
+  .brand img {
+    height: clamp(62px, 36svh - 128px, 144px);
   }
   .start {
     padding-block: clamp(4px, 5svh - 28px, 12px);
@@ -675,9 +868,6 @@ hr {
   }
 }
 @media (min-width: 691px) and (orientation: landscape) and (max-height: 660px) {
-  .stars {
-    display: none;
-  }
   .start h2 {
     font-size: 14px;
   }
@@ -685,19 +875,10 @@ hr {
   .home .m4 {
     min-height: 42px;
   }
-  .brand strong {
-    font-size: 14px;
-  }
 }
 @media (min-width: 691px) and (max-height: 570px) {
-  .brand {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 12px;
-  }
-  .brand strong {
-    letter-spacing: 0.06em;
+  .brand img {
+    height: clamp(68px, 31svh - 80px, 90px);
   }
   .grid {
     gap: 6px;
@@ -707,11 +888,26 @@ hr {
     min-height: 42px;
     padding-block: 4px;
   }
-}
-@media (min-width: 691px) and (max-height: 515px) {
-  .mode .subject {
-    display: none;
+  .home nav button {
+    padding-block: 0;
   }
+  .mode .subject,
+  .mode.m4 .subject {
+    width: 27px;
+    height: 27px;
+  }
+  .mode {
+    flex-direction: row;
+    gap: 2px;
+  }
+  .mode.chosen:after {
+    top: -4px;
+    right: -4px;
+  }
+  .home .start h2 {
+    margin-block: 2px;
+  }
+
   .mode,
   .grades button {
     min-height: 42px;
@@ -727,29 +923,51 @@ hr {
   header {
     gap: 4px;
     font-size: 14px;
-  }
-  header .subject {
-    width: 35px;
-    height: 35px;
+    grid-template-columns: minmax(0, 1fr) 58vw minmax(0, 1fr);
   }
   .glass {
-    padding: 4px 8px;
-    min-height: 44px;
+    flex-direction: column;
+    padding: 4px;
+    min-height: 49px;
+    min-width: min(54px, 100%);
+    gap: 2px;
+    font-size: 12px;
+    border-radius: 17px;
+  }
+  header [data-act="players"]:after {
+    display: none;
+  }
+  .name {
+    max-width: 100%;
+  }
+  header .coins {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    max-width: 100%;
+    border-radius: 18px;
+    padding: 5px 1px;
+    gap: 2px;
+    font-size: clamp(12px, 3.5vw, 15px);
+  }
+  header .coins span {
+    flex-direction: column;
+    gap: 3px;
+  }
+  header .coins .long {
+    font-size: 0.85em;
+  }
+  .grades button {
     gap: 4px;
+    padding-inline: 2px;
   }
-  .home header {
-    flex-wrap: wrap;
+  .pad button:nth-child(4),
+  .pad button:nth-child(8) {
+    flex-direction: column;
+    gap: 0;
+    font-size: 12px;
   }
-  .home .glass {
-    max-width: 43%;
-  }
-  .home .coins {
-    order: 3;
-    margin: 4px 0 0 auto;
-    min-height: 34px;
-    font-size: 13px;
-    padding: 4px 9px;
-    gap: 9px;
+  .pad .sym {
+    height: 14px;
   }
   .coin {
     font-size: 12px;
@@ -759,10 +977,7 @@ hr {
   .coins span {
     gap: 4px;
   }
-  .brand {
-    margin-top: 11vw;
-    margin-bottom: 12vw;
-  }
+
   .panel {
     padding: 15px;
     border-radius: 22px;
@@ -814,13 +1029,13 @@ hr {
   .pad button {
     min-height: 44px;
   }
-  .play .glass {
-    max-width: 30%;
-    font-size: 13px;
+}
+@media (max-width: 470px) {
+  .actions {
+    grid-template-columns: 1fr;
   }
-  .list .coins {
-    padding: 10px;
-    gap: 10px;
+  .actions button {
+    font-size: 18px;
   }
 }
 button.primary:disabled {
@@ -842,6 +1057,17 @@ button.primary:disabled {
   }
   .figure {
     max-height: 240px;
+  }
+}
+@media (min-width: 900px) and (min-height: 671px) and (max-height: 860px) {
+  .play {
+    padding-block: 14px;
+  }
+  .quiz .question {
+    font-size: min(3vw, 4.2svh);
+  }
+  .quiz .figure {
+    max-height: min(240px, 30svh);
   }
 }
 @media (max-height: 670px) {
@@ -880,6 +1106,19 @@ button.primary:disabled {
   .quiz .primary {
     margin: 3px 0;
   }
+  .quiz .progress {
+    font-size: 14px;
+  }
+  .quiz .progress .subject {
+    width: 24px;
+    height: 24px;
+  }
+  .quiz .choices {
+    gap: 8px;
+  }
+  .quiz .choices button {
+    padding-block: 5px;
+  }
   .quiz .message:empty {
     min-height: 4px;
   }
@@ -887,9 +1126,43 @@ button.primary:disabled {
     max-height: 116px;
   }
 }
+@media (max-width: 640px) and (max-height: 735px) {
+  .home {
+    padding-bottom: 5px;
+  }
+  .brand {
+    margin-block: min(14vw, 7svh) min(10vw, 4svh);
+  }
+  .start h2 {
+    margin: 4px 0;
+  }
+  .launch {
+    padding-block: 6px;
+    margin-block: 12px 7px;
+  }
+  .mode .subject {
+    width: 39px;
+    height: 39px;
+  }
+  .home nav button {
+    min-height: 44px;
+  }
+  #offline {
+    margin-top: 4px;
+  }
+  .play .quiz {
+    margin-block: 5px;
+  }
+  .play .quiz .pad button {
+    min-height: 42px;
+  }
+  .play .quiz .question {
+    margin-block: 3px;
+  }
+}
 @media (max-width: 375px) {
-  .play header .subject {
-    display: none;
+  .prize {
+    gap: 4px;
   }
   .choices button {
     font-size: 18px;
@@ -897,11 +1170,8 @@ button.primary:disabled {
   .quiz .question {
     font-size: 20px;
   }
-  .home .coins {
-    font-size: 12px;
-    gap: 6px;
-  }
-  .home .coin {
+
+  header .coin {
     width: 16px;
     height: 16px;
     font-size: 10px;

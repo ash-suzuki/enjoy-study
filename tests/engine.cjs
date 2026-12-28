@@ -6,7 +6,7 @@ const code = ["questions", "engine", "figures"]
 new Function("assert", code + "\n(" + test.toString() + ")(assert)")(assert);
 function test(assert) {
   for (const q of bank) {
-    assert.equal(new Set(q.opts).size, 3);
+    assert.equal(new Set(q.opts).size, 4);
     assert.equal(q.opts.filter((v) => judge(q, [v]).ok).length, 1);
     assert(q.why);
   }
@@ -24,6 +24,10 @@ function test(assert) {
       for (const id of templates[g][grade - 1])
         for (let seed = 0; seed < 500; seed++) {
           const q = generate(grade, g, id, seed * 27011);
+          if (q.opts) {
+            assert.equal(new Set(q.opts).size, 4);
+            assert.equal(q.opts.filter((v) => judge(q, [v]).ok).length, 1);
+          }
           assert(judge(q, q.ans).ok, JSON.stringify(q));
           assert.deepEqual(generate(grade, g, id, q.seed), q);
           assert(!/NaN|undefined/.test(diagram(q.fig)));

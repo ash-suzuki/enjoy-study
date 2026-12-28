@@ -50,7 +50,7 @@ with sync_playwright() as pw:
             check(!/[一-龥]/.test(rest), prompt);
           }
           if (q.opts) {
-            check(new Set(options.map(base)).size === 3, q.id);
+            check(new Set(options.map(base)).size === 4, q.id);
             check(options[q.opts.indexOf(q.ans[0])] === solution(q), q.id);
           }
           html.innerHTML = diagram(q.fig);
@@ -117,6 +117,24 @@ with sync_playwright() as pw:
           }
           return true;
         }"""), (width,height)
+    # Restore previous three-option rows, including seeded maths. Reject changed keys.
+    page.evaluate("""() => {
+      const backup = structuredClone(state);
+      const rows = [bank[0],generate(1,1,"形",11),generate(2,1,"長方形",99),
+                    generate(3,1,"三角",123)].map(original=>{
+        const q={...original,opts:original.opts.slice(0,3)};
+        return {q,paid:16,opts:q.opts,tries:[{input:q.ans,ok:true}]};
+      });
+      backup.players[backup.current].log=[{
+        grade:3,mode:4,sec:120,bonus:zeros(),gain:zeros(),badges:[],status:"done",rows
+      }];
+      confirmImport(backup);
+      if (!modal.querySelector("[data-act=restore]")) throw Error("old choices");
+      rows[0].q.opts[0]="invalid";
+      confirmImport(backup);
+      if (modal.querySelector("[data-act=restore]")) throw Error("changed choice");
+      modal.close();
+    }""")
     # A previous backup must preserve attempts while using the new options in review.
     page.evaluate("""() => {
       const old = structuredClone(legacyReadings["read-大きい"]);
@@ -138,6 +156,6 @@ with sync_playwright() as pw:
     page.wait_for_selector(".choices")
     assert page.locator(".question").inner_text() == "大きな"
     assert sorted(page.locator(".choices .jp").all_inner_texts()) == sorted(
-        ["おおきな","すきな","げんきな"])
+        ["おおきな","すきな","げんきな","すてきな"])
     browser.close()
     print(count, "grade/question combinations, readings, choices and wrapping OK")

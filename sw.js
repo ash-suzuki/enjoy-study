@@ -1,6 +1,6 @@
 const scope = self.registration.scope;
 const prefix = "hoshisaki-" + scope + "-";
-const key = prefix + "8";
+const key = prefix + "16";
 const files = [
   "index.html",
   "manifest.webmanifest",
@@ -13,6 +13,8 @@ const files = [
   "assets/academy.webp",
   "assets/icon.png",
   "assets/icons.webp",
+  "assets/manabi-ai.webp",
+  "assets/clear-getter.webp",
   "assets/KleeOne-Regular.ttf",
   "assets/KleeOne-SemiBold.ttf",
   "assets/OFL.txt",

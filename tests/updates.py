@@ -51,7 +51,11 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Site) as server, sync_playwright() as
 
     def check(version):
         page.wait_for_selector(".launch")
-        assert page.title().startswith(f"{version} "), page.title()
+        assert page.title() == f"{version} まなびAI"
+        for name in ["まなびAI", "クリアゲッター"]:
+            logo = page.get_by_role("img", name=name, exact=True)
+            logo.evaluate("img => img.decode()")
+            assert logo.is_visible()
         assert page.evaluate("window.lessonVersion") == version, page.evaluate("window.lessonVersion")
         assert page.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--edition').trim()") == str(version)
         assert page.evaluate("p.grade") == 3

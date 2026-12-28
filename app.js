@@ -21,7 +21,7 @@ const esc = (x) =>
     .replaceAll("<", "&lt;")
     .replaceAll(">", "&gt;")
     .replaceAll('"', "&quot;");
-const gradeText = (n) => jp(n + "年生[ねんせい]");
+const gradeText = (n) => number(n) + jp("年生[ねんせい]");
 const icon = (i) => '<i class="subject s' + i + '"></i>';
 const btn = (act, label, cls = "", disabled = false) =>
   '<button data-act="' +
@@ -31,6 +31,7 @@ const btn = (act, label, cls = "", disabled = false) =>
   '" ' +
   (disabled ? "disabled" : "") +
   ">" +
+  buttonIcon(act) +
   label +
   "</button>";
 const paths = {
@@ -39,8 +40,17 @@ const paths = {
   settings:
     "M3 6H8M14 6H21M3 18H11M17 18H21M14 6a3 3 0 1 1-6 0a3 3 0 1 1 6 0M17 18a3 3 0 1 1-6 0a3 3 0 1 1 6 0",
   book: "M12 6Q7 2 2 5V20Q7 17 12 21Q17 17 22 20V5Q17 2 12 6V21",
-  trophy:
-    "M6 3H18V9C18 18 6 18 6 9ZM6 5H2Q2 11 7 11M18 5H22Q22 11 17 11M12 16V21M7 21H17",
+  add: "M12 4V20M4 12H20",
+  edit: "M4 16L16 4Q18 2 20 4T20 8L8 20L3 21ZM14 6L18 10",
+  close: "M5 5L19 19M5 19L19 5",
+  check: "M3 12L9 18L21 5",
+  download: "M12 3V15M7 10L12 15L17 10M3 16V21H21V16",
+  upload: "M12 15V3M7 8L12 3L17 8M3 16V21H21V16",
+  undo: "M9 4L3 10L9 16M3 10H14Q21 10 21 16V19",
+  replay: "M4 4V10H10M4 10A8.5 8.5 0 1 1 5 17",
+  erase: "M2 12L9 4H22V20H9ZM12 9L18 15M12 15L18 9",
+  clear: "M3 6H21M9 6V3H15V6M6 6L7 21H17L18 6M10 10V17M14 10V17",
+  quit: "M4 4H20V20H4Z",
   play: "M6 3L21 12L6 21Z",
   arrow: "M9 5L16 12L9 19",
 };
@@ -48,20 +58,63 @@ const sym = (name) =>
   '<svg aria-hidden="true" class="sym" viewBox="0 0 24 24"><path d="' +
   paths[name] +
   '"/></svg>';
-const coins = (xs, plus = false) =>
-  '<div class="coins">' +
+const actionIcons = {
+  players: "user",
+  player: "user",
+  add: "add",
+  rename: "edit",
+  close: "close",
+  resume: "play",
+  settings: "settings",
+  apply: "check",
+  export: "download",
+  "export-player": "download",
+  restore: "upload",
+  undo: "undo",
+  "undo-player": "undo",
+  reload: "replay",
+  home: "home",
+  leave: "home",
+  quit: "quit",
+  start: "play",
+  send: "check",
+  field: "edit",
+  review: "book",
+  replay: "replay",
+  history: "book",
+  "key:けす": "erase",
+  "key:クリア": "clear",
+};
+function buttonIcon(act) {
+  const name = actionIcons[act] ?? actionIcons[act.split(":")[0]];
+  return name ? sym(name) : "";
+}
+const logo =
+  '<img class="getter" src="assets/clear-getter.webp" width="1086" height="362" alt="クリアゲッター">';
+const number = (n) =>
+  '<b class="value' +
+  (String(n).length > 5 ? " long" : "") +
+  '">' +
+  esc(n) +
+  "</b>";
+const coin = (i) =>
+  '<i role="img" aria-label="' +
+  subjects[i] +
+  '" class="coin c' +
+  i +
+  '">★</i>';
+const coins = (xs, earned = false) =>
+  '<div class="coins' +
+  (earned ? " earned" : "") +
+  '">' +
   xs
     .map(
       (n, i) =>
         '<span title="' +
         subjects[i] +
-        '"><i aria-label="' +
-        subjects[i] +
-        '" class="coin c' +
-        i +
-        '">★</i>' +
-        (plus ? "+" : "") +
-        n +
+        '">' +
+        coin(i) +
+        number((earned ? "+" : "") + n) +
         "</span>",
     )
     .join("") +
@@ -165,7 +218,7 @@ function download(personal = false) {
   const label = personal
     ? "player-" + p.name.replace(/[^\p{L}\p{N}_-]/gu, "_")
     : "all";
-  link.download = "ten-no-gakkou-" + label + "-" + Date.now() + ".json";
+  link.download = "manabi-ai-" + label + "-" + Date.now() + ".json";
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 5000);
 }
@@ -173,17 +226,12 @@ function home() {
   r = null;
   draw(
     '<div class="cover"></div><header>' +
-      btn("players", sym("user") + esc(p.name) + " ⌄", "glass") +
+      btn("players", '<span class="name">' + esc(p.name) + "</span>", "glass") +
       coins(p.coins) +
-      btn("settings", sym("settings") + jp("設定[せってい]"), "glass") +
+      btn("settings", jp("設定[せってい]"), "glass") +
       "</header>" +
-      '<div class="landing"><div class="brand"><div class="stars">✧ ── ✦ ── ✧</div><h1>' +
-      ruby("天", "てん") +
-      "の" +
-      ruby("学校", "がっこう") +
-      "</h1><strong>" +
-      jp("学[まな]びのクエスト") +
-      "</strong></div>" +
+      '<div class="landing"><h1 class="brand">' +
+      '<img src="assets/manabi-ai.webp" width="1120" height="407" alt="まなびAI"></h1>' +
       '<section class="panel start"><h2>' +
       jp("学年[がくねん]") +
       '</h2><div class="grid grades">' +
@@ -196,11 +244,15 @@ function home() {
       "<h2>" +
       jp("教科[きょうか]") +
       '</h2><div class="grid modes">' +
-      range(5)
+      [4, 0, 1, 2, 3]
         .map((i) =>
           btn(
             "mode:" + i,
-            (i === 4 ? "<b>✦</b>" : icon(i)) + subjectText(i),
+            (i === 4
+              ? '<span class="all-icons">' +
+                range(4).map(icon).join("") +
+                "</span>"
+              : icon(i)) + subjectText(i),
             (i === p.mode ? "chosen " : "") + "mode m" + i,
           ),
         )
@@ -208,16 +260,16 @@ function home() {
       "</div>" +
       btn(
         "start",
-        sym("play") +
-          jp("始[はじ]める") +
+        jp("始[はじ]める") +
           " <small>" +
-          jp(p.sec + "秒[びょう]") +
+          number(p.sec) +
+          jp("秒[びょう]") +
           "</small>",
         "primary launch",
       ) +
       "<nav>" +
-      btn("history", sym("book") + jp("記録[きろく]・復習[ふくしゅう]")) +
-      btn("awards", sym("trophy") + "クリアゲッター") +
+      btn("history", jp("記録[きろく]・復習[ふくしゅう]")) +
+      btn("awards", logo) +
       '</nav></section><small id="offline"></small></div>',
     "home",
   );
@@ -268,6 +320,7 @@ function settings() {
       "</legend>" +
       btn("export-player", jp("一人[ひとり]分[ぶん]の バックアップ")) +
       "<label>" +
+      sym("upload") +
       jp("一人[ひとり]分[ぶん]を 復元[ふくげん]する") +
       '<input id="import-player" type="file" accept=".json"></label>' +
       btn(
@@ -279,6 +332,7 @@ function settings() {
       "</legend>" +
       btn("export", jp("全員[ぜんいん]の バックアップ")) +
       "<label>" +
+      sym("upload") +
       jp("全員[ぜんいん]分[ぶん]を 復元[ふくげん]する") +
       '<input id="import" type="file" accept=".json"></label>' +
       btn("undo", jp("全員[ぜんいん]の 復元[ふくげん]を 取[と]り消[け]す")) +
@@ -392,15 +446,20 @@ function confirmImport(x, personal = false) {
             q.s === 1
               ? generate(q.grade, q.g, q.id, q.seed)
               : bank.find((v) => v.id === q.id);
-          if (original && JSON.stringify(q) === JSON.stringify(original))
+          const saved = JSON.stringify(q);
+          if (original && saved === JSON.stringify(original)) continue;
+          // The fourth option was appended. Earlier backups stored only the first three.
+          if (
+            original?.opts &&
+            q.opts?.length === 3 &&
+            saved ===
+              JSON.stringify({ ...original, opts: original.opts.slice(0, 3) })
+          )
             continue;
           // Accept only an exact match to a previously shipped question.
           const legacy =
             Object.hasOwn(legacyReadings, q.id) && legacyReadings[q.id];
-          if (
-            !legacy ||
-            JSON.stringify(q) !== JSON.stringify({ ...original, ...legacy })
-          )
+          if (!legacy || saved !== JSON.stringify({ ...original, ...legacy }))
             throw Error();
         }
       }
@@ -451,30 +510,70 @@ document.onchange = async ({ target }) => {
   if (modal.open && target.isConnected && target.files[0] === file)
     confirmImport(data, target.id === "import-player");
 };
-function unlock() {
+// One local Web Audio context. A new operation can interrupt the result fanfare.
+const ringing = new Set();
+function stopTones() {
+  for (const osc of ringing) osc.stop();
+  ringing.clear();
+}
+function tones(notes, beat = 0.075) {
+  if (!p?.sound || !p.volume) return;
   try {
     audio ??= new AudioContext();
-    audio.resume();
-  } catch {}
+    if (audio.state === "suspended") audio.resume().catch(() => {});
+    let t = audio.currentTime;
+    for (const [hz, beats = 1] of notes) {
+      const osc = audio.createOscillator(),
+        g = audio.createGain();
+      const end = t + beat * beats;
+      osc.type = "sine";
+      osc.frequency.value = hz;
+      g.gain.setValueAtTime(0, t);
+      g.gain.linearRampToValueAtTime(
+        (0.16 * Math.min(100, p.volume)) / 100,
+        t + 0.008,
+      );
+      g.gain.exponentialRampToValueAtTime(0.0001, end + 0.055);
+      osc.connect(g).connect(audio.destination);
+      ringing.add(osc);
+      osc.onended = () => ringing.delete(osc);
+      osc.start(t);
+      osc.stop(end + 0.06);
+      t = end;
+    }
+  } catch {} // Audio is optional on devices without Web Audio.
+}
+function pressSound(a) {
+  if (["send", "pick", "apply"].includes(a)) return;
+  if (["close", "quit", "home", "leave", "undo", "undo-player"].includes(a))
+    tones([[523], [392]]);
+  else if (["start", "review", "replay", "resume"].includes(a))
+    tones([[523], [784]]);
+  else if (["mode", "grade", "player"].includes(a)) tones([[659], [880]]);
+  else tones([[a === "key" ? 660 : 784]]);
 }
 function beep(ok) {
-  if (!audio || !p.sound) return;
-  try {
-    (ok ? [784, 1046] : [220, 160]).forEach((f, i) => {
-      const osc = audio.createOscillator(),
-        g = audio.createGain(),
-        t = audio.currentTime + i * 0.12;
-      osc.frequency.value = f;
-      g.gain.setValueAtTime((0.2 * p.volume) / 100, t);
-      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.32);
-      osc.connect(g).connect(audio.destination);
-      osc.start(t);
-      osc.stop(t + 0.35);
-    });
-  } catch {}
+  tones(ok ? [[784], [1046, 2]] : [[220], [160, 2]], 0.12);
+}
+function fanfare() {
+  stopTones();
+  tones(
+    [
+      [523, 2],
+      [587],
+      [659],
+      [698],
+      [784],
+      [880],
+      [988],
+      [1046, 2],
+      [784, 2],
+      [1046, 4],
+    ],
+    0.097,
+  );
 }
 async function start(from, review = false) {
-  unlock();
   const { grade, mode, sec } = from;
   queue = review ? reviewList(from) : [];
   if (review && !queue.length) return;
@@ -515,11 +614,12 @@ function tick() {
   const seconds = String(Math.ceil(remaining / 1000));
   if (time.dataset.seconds !== seconds) {
     time.dataset.seconds = seconds;
-    time.innerHTML = jp(
-      remaining ? seconds + "秒[びょう]" : "最後[さいご]の 問題[もんだい]",
-    );
+    time.innerHTML = remaining
+      ? number(seconds) + jp("秒[びょう]")
+      : jp("最後[さいご]の 問題[もんだい]");
     if (!remaining && document.querySelector("#next"))
-      document.querySelector("#next").innerHTML = jp("結果[けっか]を 見[み]る");
+      document.querySelector("#next").innerHTML =
+        jp("結果[けっか]を 見[み]る") + sym("arrow");
   }
 }
 setInterval(tick, 150);
@@ -533,14 +633,18 @@ async function next() {
     if (!r.review) count(p, r, 4);
     await save();
     result(0);
+    fanfare();
     return;
   }
   const source = queue.shift();
   let q = source?.q || nextQuestion(p, r);
   // Keep old attempts intact in history. Reviews use the updated choices.
-  if (source && q.title === "よみかたは？") {
+  if (source && q.opts) {
     const id = q.id === "read-大きい" ? "read-大きな" : q.id;
-    q = bank.find((item) => item.id === id) ?? q;
+    q =
+      q.s === 1
+        ? generate(q.grade, q.g, id, q.seed)
+        : (bank.find((item) => item.id === id) ?? q);
   }
   const x = {
     id: uid(),
@@ -606,15 +710,17 @@ function play() {
 
   let html =
     "<header>" +
-    btn("leave", sym("home") + jp("戻[もど]る"), "glass") +
-    "<strong>" +
+    btn("leave", jp("戻[もど]る"), "glass") +
+    coins(p.coins) +
+    '<b id="time" class="glass">' +
+    (r.review ? jp("復習[ふくしゅう]") : "") +
+    '</b></header><section class="panel quiz"><div><div class="progress">' +
     icon(q.s) +
     subjectText(q.s) +
     " ・ " +
-    jp(r.rows.length + "問[もん]目[め]") +
-    '</strong><b id="time" class="glass">' +
-    (r.review ? jp("復習[ふくしゅう]") : "") +
-    '</b></header><section class="panel quiz"><div>' +
+    number(r.rows.length) +
+    jp("問[もん]目[め]") +
+    "</div>" +
     problem(q) +
     "</div><div>";
   if (x.paid)
@@ -623,15 +729,20 @@ function play() {
       jp("◯ 正解[せいかい]！") +
       '</b><span><i class="coin c' +
       q.s +
-      '">★</i> +' +
-      x.paid +
+      '">★</i>' +
+      number("+" + x.paid) +
       "</span><h3>" +
       solution(q) +
       "</h3>" +
       lesson(q, "why") +
       '</div><button class="primary wide" data-act="next" id="next">' +
-      jp(r.review && !queue.length ? "結果[けっか]を 見[み]る" : "次[つぎ]へ") +
-      " ›</button>";
+      jp(
+        (r.review ? !queue.length : !remaining)
+          ? "結果[けっか]を 見[み]る"
+          : "次[つぎ]へ",
+      ) +
+      sym("arrow") +
+      "</button>";
   else {
     html +=
       '<div class="message" role="status">' +
@@ -646,7 +757,7 @@ function play() {
           .map((v, i) =>
             btn(
               "pick:" + i,
-              "<b>" + "１２３"[i] + "</b>" + choice(q, v),
+              "<b>" + "１２３４"[i] + "</b>" + choice(q, v),
               "",
               x.tries.some((t) => t.key === v),
             ),
@@ -785,18 +896,20 @@ document.onkeydown = (e) => {
     if (/^(?:[0-9./]|分の|と|けす)$/.test(v)) {
       e.preventDefault();
       if (e.target.tagName === "BUTTON") e.target.blur();
+      pressSound("key");
       key(v);
     }
-  } else if (/^[123]$/.test(k))
+  } else if (/^[1234]$/.test(k))
     document.querySelector('[data-act="pick:' + (+k - 1) + '"]')?.click();
 };
 function page(title, html, v) {
   draw(
     "<header>" +
-      btn("home", sym("home") + "ホーム", "glass") +
-      "<h2>" +
+      btn("home", "ホーム", "glass") +
+      coins(p.coins) +
+      '</header><section class="panel list"><h2>' +
       title +
-      '</h2></header><section class="panel list">' +
+      "</h2>" +
       html +
       "</section>",
     v,
@@ -808,7 +921,7 @@ function label(l) {
     " " +
     subjectText(l.mode) +
     " " +
-    jp(l.review ? "復習[ふくしゅう]" : l.sec + "秒[びょう]") +
+    (l.review ? jp("復習[ふくしゅう]") : number(l.sec) + jp("秒[びょう]")) +
     " " +
     (l.status === "done" ? "" : jp("（途中[とちゅう]）"))
   );
@@ -859,27 +972,30 @@ function awardText(name) {
   };
   for (const [kana, marked] of Object.entries(words))
     name = name.replace(kana, marked);
-  return jp(name);
+  return jp(name).replace(/\d+/g, number);
 }
 function badge(i, j) {
   const { amount, item } = prize(i, j);
   return (
     awardText(axes[i]) +
     " × " +
-    marks[j] +
-    "<br>" +
-    jp("４種類[しゅるい] × ") +
-    amount +
-    jp("枚[まい] ") +
+    number(marks[j]) +
+    '<br><span class="prize">' +
+    range(4).map(coin).join("") +
+    " × " +
+    number(amount) +
+    jp("枚[まい]") +
+    "</span> " +
     (item ? "＋ " + awardText(item) : "")
   );
 }
 function awards() {
   page(
-    "クリアゲッター",
+    logo,
     "<p>" +
-      jp("10問[もん] 連続[れんぞく]まで あと ") +
-      (10 - p.run) +
+      number(10) +
+      jp("問[もん] 連続[れんぞく]まで あと ") +
+      number(10 - p.run) +
       jp(" 問[もん]") +
       "</p>" +
       axes
@@ -888,7 +1004,7 @@ function awards() {
             "<details><summary>" +
             awardText(name) +
             "　" +
-            p.stats[i] +
+            number(p.stats[i]) +
             "</summary>" +
             marks
               .map(
@@ -896,7 +1012,7 @@ function awards() {
                   "<p>" +
                   (p.stats[i] >= n
                     ? jp("★ 達成[たっせい]！")
-                    : "あと " + (n - p.stats[i])) +
+                    : "あと " + number(n - p.stats[i])) +
                   "　" +
                   badge(i, j) +
                   "</p>",
@@ -913,67 +1029,35 @@ function result(i) {
   r = p.log[i];
   const first = r.rows.filter((x) => x.paid && x.tries.length === 1).length,
     wrong = reviewList(r).length;
-  const elapsed =
-    Math.max(0, Math.floor(((r.end || r.last || r.start) - r.start) / 1000)) ||
-    0;
+  const correct = r.rows.filter((x) => x.paid).length;
+  const earned = r.gain.map((n, j) => n + r.bonus[j]);
   page(
-    jp(
-      r.review ? "復習[ふくしゅう]の 結果[けっか]" : "クエストの 記録[きろく]",
-    ),
-    "<h3>" +
-      label(r) +
-      '</h3><div class="stats"><span>' +
-      jp("問題[もんだい]") +
-      "<b>" +
-      r.rows.length +
-      "</b></span><span>" +
+    label(r),
+    '<div class="rewards"><div class="get">Get!!</div>' +
+      coins(earned, true) +
+      '</div><div class="stats">' +
+      "<span>" +
+      jp("正解[せいかい]") +
+      number(correct) +
+      "</span>" +
+      "<span>" +
       jp("一[いっ]発[ぱつ]正解[せいかい]") +
-      "<b>" +
-      first +
-      "</b></span><span>" +
-      jp("解[と]き直[なお]し") +
-      "<b>" +
-      wrong +
-      "</b></span></div>" +
-      "<p>" +
-      jp("答[こた]えた 回数[かいすう] ") +
-      r.rows.reduce((n, x) => n + x.tries.length, 0) +
-      jp(" 回[かい]") +
-      "<br>" +
-      jp("間違[まちが]い・入力[にゅうりょく]ミスの あった 問題[もんだい] ") +
-      r.rows.filter((x) => x.tries.some((t) => !t.ok)).length +
-      jp(" 問[もん]") +
-      "<br>" +
-      (r.review
-        ? ""
-        : jp(
-            "出[しゅつ]題[だい] " + Math.min(elapsed, r.sec) + "秒[びょう] ・ ",
-          )) +
-      jp("全体[ぜんたい] ") +
-      jp(elapsed + "秒[びょう]") +
-      "</p>" +
-      btn(
-        "review",
-        jp("復習[ふくしゅう]する（" + wrong + "問[もん]）"),
-        "primary wide",
-        !wrong,
-      ) +
-      btn("replay", jp("もう一[いち]度[ど] プレイ"), "wide") +
-      "<h3>" +
-      jp("正解[せいかい]コイン") +
-      "</h3>" +
-      coins(r.gain, true) +
+      number(first) +
+      "</span></div>" +
+      '<div class="actions">' +
+      btn("review", jp("復習[ふくしゅう]する"), "primary", !wrong) +
+      btn("replay", jp("もう一[いち]度[ど]プレイ"), "primary again") +
+      "</div>" +
       (r.badges.length
-        ? "<h3>クリアゲッター</h3>" +
-          coins(r.bonus, true) +
+        ? '<details class="bonus"><summary>' +
+          logo +
+          "</summary>" +
+          jp("獲得[かくとく]コインに 含[ふく]まれる ボーナス") +
           r.badges
             .map((id) => "<p>★ " + badge(...id.split("-").map(Number)) + "</p>")
-            .join("")
+            .join("") +
+          "</details>"
         : "") +
-      "<h3>" +
-      jp("今[いま]の コイン") +
-      "</h3>" +
-      coins(p.coins) +
       "<h3>" +
       jp("問題[もんだい]の おさらい") +
       "</h3>" +
@@ -987,15 +1071,15 @@ function result(i) {
                 : "△"
               : jp("未完了[みかんりょう]")) +
             " " +
-            (j + 1) +
+            number(j + 1) +
             "　" +
             lesson(x.q, "q") +
             "</summary>" +
             problem(x.q) +
-            "<p>" +
+            '<p class="answer">' +
             jp("答[こた]え　") +
             solution(x.q) +
-            "<br>" +
+            '</p><p class="why">' +
             lesson(x.q, "why") +
             "</p>" +
             x.tries
@@ -1058,7 +1142,7 @@ async function action(a, k) {
       p.sec = +val("sec");
       p.volume = +val("volume");
       p.sound = document.querySelector("#sound").checked;
-      unlock();
+      stopTones();
       beep(true);
       break;
     case "undo-player":
@@ -1089,6 +1173,7 @@ async function action(a, k) {
       home();
       return;
     }
+    case "resume":
     case "close":
       return modal.close();
     case "home":
@@ -1112,7 +1197,7 @@ async function action(a, k) {
           jp("もらった コインは 残[のこ]るよ。") +
           "</p>" +
           btn("quit", jp("終[お]わる")) +
-          btn("close", jp("続[つづ]ける"), "primary"),
+          btn("resume", jp("続[つづ]ける"), "primary"),
       );
     case "quit":
       r.status = "quit";
@@ -1140,12 +1225,18 @@ async function action(a, k) {
 }
 document.onclick = async (e) => {
   const b = e.target.closest("button");
-  if (!b || b.disabled) return;
+  if (!b) {
+    if (e.target.closest("summary, input[type=file]")) pressSound("select");
+    return;
+  }
+  if (b.disabled) return;
   const [a, k] = b.dataset.act.split(":");
+  if (busy && !["reload", "export"].includes(a)) return;
+  if (view === "result") stopTones();
+  pressSound(a);
   if (a === "reload") return location.reload();
   if (a === "export" || a === "export-player")
     return download(a === "export-player");
-  if (busy) return;
   busy = true;
   try {
     await action(a, k);

@@ -1,6 +1,6 @@
 {
-  "name": "天の学校",
-  "short_name": "天の学校",
+  "name": "まなびAI",
+  "short_name": "まなびAI",
   "start_url": "./index.html",
   "display": "standalone",
   "theme_color": "#faf6ff",
