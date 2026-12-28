@@ -1,0 +1,680 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>まなびAI ｜ 靴から見積もる衣装のカーブ</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      :root {
+        --ink: #25243b;
+        --muted: #646077;
+        --teal: #006e70;
+        --gold: #99682b;
+        --line: #e1e1e7;
+        --brick: #b13749;
+      }
+      body {
+        margin: 0;
+        font:
+          15px/1.6 -apple-system,
+          BlinkMacSystemFont,
+          "Hiragino Kaku Gothic ProN",
+          "Yu Gothic",
+          sans-serif;
+        color: var(--ink);
+        background: #f6f5f8;
+        font-variant-numeric: tabular-nums;
+      }
+      main {
+        max-width: 1120px;
+        margin: auto;
+        padding: 16px 22px 44px;
+      }
+      #report {
+        padding: 10px 5px 5px;
+      }
+      #live {
+        padding: 9px 11px;
+        border-radius: 9px;
+        background: #e7edee;
+        color: #214743;
+        font-size: 14px;
+        margin-bottom: 12px;
+      }
+      #live a {
+        font-weight: 600;
+        display: inline-block;
+        margin-right: 12px;
+      }
+      h1,
+      h2,
+      h3,
+      p {
+        margin: 0;
+      }
+      h1 {
+        font-size: clamp(20px, 2.45vw, 26px);
+        line-height: 1.4;
+        letter-spacing: 0.03em;
+      }
+      h2 {
+        font-size: 19px;
+      }
+      h3 {
+        font-size: 16px;
+      }
+      p + p {
+        margin-top: 0.65em;
+      }
+      button,
+      input {
+        font: inherit;
+        cursor: pointer;
+        accent-color: var(--teal);
+      }
+      button {
+        border: 1px solid #ceccd6;
+        background: #fff;
+        color: var(--ink);
+        padding: 9px 15px;
+        border-radius: 10px;
+        font-weight: 600;
+      }
+      button:hover {
+        background: #f2f7f6;
+      }
+      button:focus-visible,
+      input:focus-visible {
+        outline: 3px solid #dc922e;
+      }
+      header,
+      .row,
+      .lead,
+      .legend,
+      .controls,
+      .view,
+      .num,
+      .end {
+        display: flex;
+        align-items: center;
+      }
+      header,
+      .row,
+      .lead,
+      .end {
+        justify-content: space-between;
+        gap: 10px;
+      }
+      header {
+        padding: 4px 2px 13px;
+        flex-wrap: wrap;
+      }
+      .legend {
+        font-size: 14px;
+        font-weight: 600;
+        gap: 17px;
+      }
+      .legend span {
+        display: inline-flex;
+        gap: 7px;
+        align-items: center;
+      }
+      .legend i {
+        width: 26px;
+        display: inline-block;
+        border-top: 3px solid var(--teal);
+      }
+      .legend .orig {
+        border-top: 3px dashed var(--brick);
+      }
+      .intro {
+        padding: 8px 14px;
+        border-radius: 10px;
+        background: #e7edee;
+        color: #28474a;
+        display: flex;
+        justify-content: space-between;
+        gap: 4px 12px;
+        flex-wrap: wrap;
+        margin-bottom: 14px;
+        font-size: 14px;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: 36% minmax(0, 1fr);
+        gap: 14px;
+      }
+      .box {
+        background: white;
+        border: 1px solid var(--line);
+        border-radius: 16px;
+        overflow: hidden;
+      }
+      .big {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        position: relative;
+        padding: 10px 0;
+      }
+      svg {
+        display: block;
+        width: 100%;
+        overflow: hidden;
+      }
+      .big svg {
+        position: absolute;
+        inset: 10px 0;
+        width: 100%;
+        height: calc(100% - 20px);
+      }
+      .tiles {
+        display: grid;
+        gap: 12px;
+      }
+      .tile {
+        padding: 13px 18px 12px;
+      }
+      .tile:nth-child(2) {
+        border-color: #99bfbb;
+      }
+      .row {
+        flex-wrap: wrap;
+      }
+      .row h2 {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+        font-size: 18px;
+      }
+      .row h2 i {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 50%;
+        width: 25px;
+        height: 25px;
+        background: #ecedf5;
+        font: 600 15px Georgia;
+        color: #534e74;
+      }
+      .num {
+        font-weight: 650;
+        gap: 9px;
+        font-size: 16px;
+      }
+      .num strong {
+        font-size: 21px;
+        color: var(--teal);
+      }
+      .num span {
+        color: var(--brick);
+      }
+      .num i {
+        color: #8a8797;
+        font-style: normal;
+      }
+      .num small {
+        font-size: 13px;
+        font-weight: 500;
+        margin-left: -5px;
+      }
+      .view {
+        justify-content: center;
+        background: #faf9fb;
+        border-radius: 9px;
+        margin: 8px 0;
+        overflow: hidden;
+      }
+      .view svg {
+        width: 100%;
+        height: clamp(113px, 13.45vw, 151px);
+      }
+      #tile1 svg {
+        height: clamp(126px, 15vw, 172px);
+      }
+      .end {
+        font-size: 14px;
+        color: var(--muted);
+        gap: 7px;
+        flex-wrap: wrap;
+      }
+      .end b {
+        color: #184d50;
+      }
+      .caption {
+        font-size: 13px;
+        color: var(--muted);
+        padding: 10px 2px 3px;
+      }
+      .panel {
+        margin-top: 16px;
+        padding: 20px 23px;
+      }
+      .controls {
+        flex-wrap: wrap;
+        gap: 8px 22px;
+        margin-top: 12px;
+      }
+      .controls label {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        cursor: pointer;
+        min-height: 36px;
+      }
+      input[type="checkbox"] {
+        width: 18px;
+        height: 18px;
+        margin: 0;
+      }
+      .sliders {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 10px 30px;
+        margin: 12px 0;
+      }
+      .slider {
+        min-width: 0;
+        display: block;
+      }
+      .slider span {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        font-size: 14px;
+      }
+      .slider output {
+        font-weight: 650;
+        color: var(--teal);
+      }
+      .slider input {
+        width: 100%;
+        margin: 0;
+        display: block;
+        height: 36px;
+      }
+      .note {
+        font-size: 14px;
+        color: var(--muted);
+      }
+      .lead {
+        flex-wrap: wrap;
+      }
+      #shoeBox {
+        display: grid;
+        grid-template-columns: 30% 1fr;
+        align-items: center;
+        background: #faf9fb;
+        border: 1px solid #eceaf2;
+        border-radius: 12px;
+        gap: 12px;
+        margin: 13px 0;
+        padding: 10px 14px;
+      }
+      #shoeBox svg {
+        max-height: 213px;
+      }
+      #shoeBox p {
+        font-size: 14px;
+      }
+      a {
+        color: var(--teal);
+        text-underline-offset: 3px;
+      }
+      summary {
+        font-weight: 650;
+        cursor: pointer;
+      }
+      details[open] summary {
+        margin-bottom: 12px;
+      }
+      details {
+        font-size: 14px;
+        margin-top: 14px;
+        border-top: 1px solid var(--line);
+        padding-top: 14px;
+      }
+      details h3 {
+        margin: 14px 0 5px;
+      }
+      .eq {
+        background: #f5f4f7;
+        padding: 10px 12px;
+        border-radius: 8px;
+        overflow-wrap: anywhere;
+      }
+      ul {
+        margin: 6px 0 0;
+        padding-left: 22px;
+      }
+      li {
+        margin-top: 5px;
+      }
+      .hideOrig .original,
+      .hideArt .art,
+      .hideRear .rear,
+      .hideFit .proposed {
+        display: none;
+      }
+      @media (max-width: 850px) {
+        .grid {
+          grid-template-columns: 30% minmax(0, 1fr);
+          gap: 9px;
+        }
+        main {
+          padding: 12px;
+        }
+        .tile {
+          padding: 12px;
+        }
+        .row h2 {
+          font-size: 16px;
+        }
+        .num {
+          font-size: 14px;
+          gap: 6px;
+        }
+        .num strong {
+          font-size: 18px;
+        }
+        .num small {
+          margin-left: -2px;
+        }
+        .panel {
+          padding: 15px;
+        }
+        .sliders {
+          gap: 10px 18px;
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+        .end {
+          font-size: 13px;
+        }
+      }
+      @media (max-width: 690px) {
+        .grid {
+          display: flex;
+          flex-direction: column;
+        }
+        .big {
+          order: 1;
+          height: 65vh;
+          max-height: 760px;
+        }
+        header {
+          gap: 6px;
+        }
+        h2 {
+          font-size: 17px;
+        }
+        .tile {
+          padding: 10px 12px;
+        }
+        .intro {
+          font-size: 13px;
+          margin-bottom: 9px;
+        }
+        .tiles {
+          gap: 9px;
+        }
+        .view svg,
+        #tile1 svg {
+          height: auto;
+        }
+        .view {
+          margin: 6px 0;
+        }
+        .num {
+          gap: 5px;
+        }
+        .num strong {
+          font-size: 17px;
+        }
+        .num small {
+          font-size: 12px;
+        }
+        .row h2 {
+          gap: 5px;
+          font-size: 15px;
+        }
+        .row h2 i {
+          width: 20px;
+          height: 20px;
+          font-size: 13px;
+        }
+        .end {
+          font-size: 12px;
+          gap: 2px 7px;
+        }
+        .panel {
+          margin-top: 10px;
+          padding: 13px;
+        }
+        .legend {
+          font-size: 13px;
+        }
+        .sliders {
+          gap: 6px 16px;
+        }
+        .slider span {
+          font-size: 13px;
+          flex-wrap: wrap;
+          gap: 0 6px;
+        }
+        .controls {
+          font-size: 14px;
+          gap: 2px 14px;
+        }
+        #shoeBox {
+          grid-template-columns: 1fr;
+        }
+        #shoeBox svg {
+          max-height: 170px;
+        }
+        .controls button {
+          margin: 6px 0;
+        }
+        .caption {
+          font-size: 12px;
+        }
+        button {
+          font-size: 14px;
+        }
+      }
+      @media (max-width: 380px) {
+        .sliders {
+          grid-template-columns: 1fr;
+        }
+        .num {
+          gap: 4px;
+        }
+        .row h2 i {
+          display: none;
+        }
+        .tile {
+          padding: 10px;
+        }
+        .row {
+          gap: 4px;
+        }
+      }
+    </style>
+  </head>
+  <body class="hideRear">
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      width="0"
+      height="0"
+      style="position: absolute; width: 0; height: 0"
+      aria-hidden="true"
+    >
+      <defs><image id="model" width="1024" height="1536" href="neutral-before.png" /></defs>
+    </svg>
+    <main>
+      <section id="report">
+        <header>
+          <h1>靴から見積もる衣装のカーブ</h1>
+          <div class="legend">
+            <span><i class="orig"></i>補正前の近似</span><span><i></i>同じ視点での計算</span>
+          </div>
+        </header>
+        <div class="intro"><span id="info"></span><span>左右の幅と手前中央の高さを固定</span></div>
+        <div class="controls" style="margin: 0 0 10px">
+          <label><input type="radio" name="version" value="neutral-before.png" checked />補正前の絵</label
+          ><label><input type="radio" name="version" value="neutral.png" />補正後の絵</label>
+        </div>
+        <div class="grid">
+          <article class="big box">
+            <svg id="full" viewBox="118 0 788 1536" role="img" aria-label="立ち絵と各部のガイド"></svg>
+          </article>
+          <div class="tiles" id="tiles"></div>
+        </div>
+        <p class="caption">
+          数値は、左右端の高さから手前中央までの落差です。赤の破線と数値は常に補正前の近似、青緑は試算です。絵を切り替えても比較の基準は変わりません。
+        </p>
+      </section>
+      <section class="panel box">
+        <div class="lead">
+          <h2>見え方を調整</h2>
+          <button id="reset">初期値に戻す</button>
+        </div>
+        <div class="controls">
+          <label><input id="art" type="checkbox" checked />立ち絵</label
+          ><label><input id="orig" type="checkbox" checked />補正前の近似</label
+          ><label><input id="fit" type="checkbox" checked />計算した弧</label
+          ><label><input id="rear" type="checkbox" />隠れる奥側</label
+          ><button id="export">作画ガイドを保存（SVG）</button>
+        </div>
+        <div class="sliders" id="params"></div>
+        <div id="live">
+          <a href="#report">比較図を見る ↑</a><span id="liveNumbers" aria-live="polite"></span>
+        </div>
+        <p class="note">
+          「奥行き比」は真上から見た奥行き ÷ 横幅です。1.00
+          で円になります。靴の寸法を固定したまま、裾の奥行き比だけを動かすと、広がり方の違いを比較できます。
+        </p>
+      </section>
+      <section class="panel box">
+        <h2>靴の見え方から視点を決める</h2>
+        <div id="shoeBox">
+          <svg viewBox="350 1381 191 154" role="img" aria-label="甲の上端と靴底前端の高さの差が110ピクセル">
+            <use href="#model" />
+            <g stroke="#007174" stroke-width="1.1" fill="none">
+              <path
+                d="M426 1409 H499 M426 1519 H499 M492 1409 V1519 M489 1414 l3 -5 3 5 M489 1514 l3 5 3 -5"
+              />
+              <circle cx="426" cy="1409" r="2" fill="white" />
+              <circle cx="426" cy="1519" r="2" fill="white" />
+            </g>
+            <g fill="#075d60" font-size="9" font-weight="600">
+              <text
+                stroke="#fff"
+                stroke-width="2.6"
+                stroke-linejoin="round"
+                paint-order="stroke"
+                x="426"
+                y="1402"
+                text-anchor="middle"
+              >
+                甲の上端
+              </text>
+              <text x="426" y="1531" text-anchor="middle">靴底の前端</text>
+              <text x="496" y="1467">110 px</text>
+            </g>
+          </svg>
+          <div>
+            <p>
+              正面から見える甲の上端と靴底の前端を基準にします。原画での差は 110 px
+              です。実物の側面写真を参考に、この差を靴自体の高さと奥行きによる見かけの差に分けます。
+            </p>
+            <p id="decomp"></p>
+            <p id="check"></p>
+            <p id="sensitive" class="note"></p>
+            <p id="inverse" class="note"></p>
+          </div>
+        </div>
+        <div class="sliders" id="shape"></div>
+        <p class="note">
+          寸法はこのキャラクターの仮設定です。靴の外寸にはつま先のゆとりと前後の厚みを含め、左右の靴がまっすぐ正面を向くと仮定しています。原画での両目の中心はおよそ
+          y = 184 です。
+        </p>
+        <details>
+          <summary>測り方と計算式</summary>
+          <h3>1　正面の立ち絵を測る</h3>
+          <p>
+            元画像は 1024 × 1536 px。原点は左上で下向きが正。目の高さを水平線 h = 184
+            に置き、画面を傾けず、縦横の縮尺を等しくします。靴底の前端は y = 1519、甲の上端は y =
+            1409。靴の全長を正面から読めないので、同型に近いローファーの側面と底面を補助資料に使います。
+          </p>
+          <p>
+            側面写真の外寸は約 780 px。前端と甲の上端の前後差は約 350 px、高低差は約 227
+            px、前端の底は床から約 40 px。底面写真では長さ約 763 px に対して幅約 271
+            px。角度やデザインの差があるので、写真の寸法比は目安です。
+          </p>
+          <h3>2　靴の傾きを固定して焦点距離を推定</h3>
+          <p>
+            L は靴の外寸、E は床から目までの高さ。靴底の前端を床上 0.05L と仮定し、その位置の縮尺を
+            s、甲までの前後差を qL、高低差を tL とします。初期値は q = 0.45、t =
+            0.29。カメラから靴底前端までの前後距離 D と、画素単位の焦点距離 f を求めます。
+          </p>
+          <p class="eq">s = (1519 − h) / (E − 0.05L)<br />D = (1409 − h) qL / (110 − s tL)<br />f = s D</p>
+          <p>
+            靴幅は独立に、前端から 0.31L 奥にある位置で f × 0.355L / (D + 0.31L)
+            として照合します。大きく違う場合、靴型や身体寸法の前提を見直してください。靴幅だけでは視点は決まりません。
+          </p>
+          <h3>3　各部の水平な楕円を投影</h3>
+          <p>
+            画像上の横半径 a、手前中央の y 座標 Y、真上からの奥行き比 r
+            を使います。立体上の楕円の左右軸が画面に平行で、中心が画面の正中線上にある場合の式です。左右の靴下もそれぞれの中心でこの式を使い、わずかな左右の傾きは省略します。
+          </p>
+          <p class="eq">
+            k = ar / √(f² + (ar)²)<br />落差 b = (Y − h) k / (1 + k)<br />手前の弧　y(x) = Y − b + b √(1 − ((x
+            − x₀)/a)²)
+          </p>
+          <p>
+            k は実際の奥行き半径を水平距離で割った値です。真上から見た横半径を A、奥行き半径を
+            B、中心までの距離を Z とすると、ピンホール投影で a = fA / √(Z² − B²)、r = B/A、k = B/Z
+            となります。前後両端の画面上の高さの差を半分にしたのが b です。
+          </p>
+          <p>
+            腰帯下端は (x₀, a, Y) = (514, 76, 556)、裾は (512, 188, 845)、靴下は (428 または 590, 44,
+            1155)。各輪郭の暗線を拾い、両端付近 3 px
+            を除いて定数項・左右の傾き・半楕円の係数を最小二乗で合わせました。図の赤線は傾きを省き、左右の靴下は係数を平均しています。プリーツの角や布の厚みは含みません。
+          </p>
+          <p>
+            作画では中央の丈を保ち、脇へ向かって少しずつ変化させます。裾の金線や刺繍、靴下の二重線も縁に沿わせます。後ろ半分は立体を確認するための補助線です。
+          </p>
+        </details>
+        <details>
+          <summary>参考にしたオンライン資料</summary>
+          <ul>
+            <li>
+              <a href="https://www.ghbass-eu.com/products/weejuns-penny-loafers-black-leather"
+                >G.H.BASS ｜ Weejuns Penny Loafers</a
+              >　側面写真と靴底写真から比率を概算しました。原画の靴とはデザインが異なります。
+            </li>
+            <li>
+              <a href="https://opencv.jp/opencv-2svn/cpp/camera_calibration_and_3d_reconstruction.html"
+                >OpenCV 日本語資料 ｜ カメラキャリブレーションと3次元再構成</a
+              >　投影式の基本。
+            </li>
+            <li>
+              <a href="https://www.handprint.com/HP/WCL/perspect5.html#ellipses"
+                >Handprint ｜ Ellipse Construction</a
+              >　円の透視図と、投影後に中心がずれる仕組み。
+            </li>
+          </ul>
+          <p>
+            上の式はピンホール投影をこの立ち絵の条件に合わせて導いたものです。参考先を開く場合のみ通信が必要です。
+          </p>
+        </details>
+      </section>
+    </main>
+    <script src="perspective.js"></script>
+  </body>
+</html>
