@@ -1,6 +1,7 @@
 import csv, json, hashlib, re
 from pathlib import Path
 from practice import kanji_questions, geography_questions
+from release import build_release
 root = Path(__file__).resolve().parents[1]
 items = []
 lessons = {}
@@ -104,3 +105,5 @@ with (root/'questions.js').open('w') as out:
     for name, data, indent in [('japan', japan, 1), ('bank', items, 1), ('legacyReadings', legacy, 1), ('lessonText', lessons, 1)]:
         print('const '+name+'='+json.dumps(data,ensure_ascii=False,indent=indent)+';', file=out)
 print(len(items))
+
+build_release()

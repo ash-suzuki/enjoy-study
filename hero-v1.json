@@ -1,0 +1,19 @@
+{
+  "template_id": "hero-v1",
+  "legacy": true,
+  "canvas": [1024, 1536],
+  "origin": [0, 0],
+  "layers": ["shoes","bottom","top","head","weapon"],
+  "required_slots": ["top","bottom"],
+  "default_series": "cute",
+  "guides": {
+    "head_accessory": [412, 141],
+    "face_bounds": [451, 148, 575, 275],
+    "shoulders": [[394, 318], [635, 318]],
+    "waist": [514, 562],
+    "wrists": [[300, 740],[725, 740]],
+    "grip": [731, 788],
+    "knees": [[449, 1020],[571, 1020]],
+    "soles": [[428, 1530],[594, 1530]]
+  }
+}

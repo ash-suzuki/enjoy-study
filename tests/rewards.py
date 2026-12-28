@@ -24,11 +24,20 @@ with sync_playwright() as pw:
         page.locator(f'[data-act="{action}"]').tap()
         page.wait_for_function("!busy")
 
+    gems = ["ルビー", "サファイア", "エメラルド", "トパーズ"]
+
+    def check_jewels(selector):
+        assert page.locator(selector + " .jewel").evaluate_all("""async imgs => {
+            await Promise.all(imgs.map(img => img.decode()));
+            return imgs.map(img => img.alt);
+        }""") == gems
+
     def balance():
-        assert page.locator("header .coins .value").all_text_contents() == page.evaluate(
+        check_jewels("header .jewels")
+        assert page.locator("header .jewels .value").all_text_contents() == page.evaluate(
             "p.coins.map(String)")
         assert page.evaluate("""() => {
-          const box = document.querySelector("header .coins").getBoundingClientRect();
+          const box = document.querySelector("header .jewels").getBoundingClientRect();
           return Math.abs(box.x + box.width/2 - innerWidth/2) < 1 && box.y >= 0;
         }""")
 
@@ -54,9 +63,12 @@ with sync_playwright() as pw:
     page.wait_for_selector("#next")
     page.wait_for_function("!busy")
     balance()
+    assert page.locator(".correct img.jewel").get_attribute("alt") == gems[0]
     page.evaluate("deadline = Date.now()-1; tick(); notes.length = 0")
     click("next")
     balance()
+    check_jewels(".earned")
+    assert page.locator(".earned small").all_text_contents() == gems
     melody = page.evaluate("notes.slice(-10)")
     assert [note[:2] for note in melody] == [
         ["sine", f] for f in [523,587,659,698,784,880,988,1046,784,1046]]
@@ -73,7 +85,8 @@ with sync_playwright() as pw:
     click("awards")
     balance()
     page.locator("summary").first.tap()
-    assert page.locator(".prize").first.locator(".coin").count() == 4
+    assert page.locator(".prize").first.locator(".jewel").count() == 4
+    assert "個" in page.locator(".prize").first.inner_text()
     click("home")
     click("settings")
     page.uncheck("#sound")

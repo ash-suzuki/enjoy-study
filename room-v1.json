@@ -1,0 +1,12 @@
+{
+  "template_id": "room-v1",
+  "base": "assets/room/room.webp",
+  "canvas": [1600,1200],
+  "wall": {"anchor":"center","bounds":[0,0,1600,720]},
+  "floor": {"anchor":"bottom-center","bounds":[0,720,1600,1200]},
+  "hero": {"template_id":"hero-v2","x":520,"y":276,"width":560,"height":840},
+  "perspective": {"vanishing_point":[800,395],"focal_length":1020,"eye_height_cm":135},
+  "table_centers": [[146,852],[279,847],[408,838]],
+  "stand": [1290,921],
+  "layers":["fixtures","behind","hero","front"]
+}

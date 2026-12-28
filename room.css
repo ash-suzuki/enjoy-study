@@ -1,0 +1,1033 @@
+.home nav {
+  gap: 2px;
+}
+.home nav button {
+  flex: 1.2;
+  min-width: 0;
+  gap: 3px;
+}
+.home nav [data-act="room"] {
+  flex: 0.68;
+  color: #843452;
+}
+.home nav .getter {
+  min-width: 0;
+  width: 100%;
+  max-width: 160px;
+}
+@media (max-width: 490px) {
+  .home nav button {
+    font-size: clamp(11px, 3vw, 15px);
+    padding-inline: 1px;
+  }
+  .home nav [data-act="history"] {
+    flex: 1.32;
+  }
+}
+.atelier {
+  max-width: 1390px;
+  margin: clamp(10px, 2svh, 24px) auto;
+  display: grid;
+  grid-template-columns: 1.32fr 1fr;
+  gap: clamp(14px, 2vw, 28px);
+  align-items: start;
+  text-align: center;
+}
+.place {
+  min-width: 0;
+}
+.frame {
+  position: relative;
+  overflow: hidden;
+  border-radius: 24px;
+  border: 4px solid white;
+  box-shadow:
+    0 0 0 1px #bf9f67,
+    0 10px 30px #4131632b;
+  background: #ebe0fc;
+}
+.frame > [data-act="zoom"] {
+  position: absolute;
+  bottom: 10px;
+  right: 10px;
+  font-size: 14px;
+  background: #fffffff2;
+  min-height: 44px;
+  padding: 3px 10px;
+}
+.stage {
+  isolation: isolate;
+  position: relative;
+  aspect-ratio: 4/3;
+  width: 100%;
+  overflow: hidden;
+  background: url(assets/room/room.webp) center/100% 100%;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.hero {
+  position: absolute;
+  left: 32.5%;
+  top: 23%;
+  width: 35%;
+  height: 70%;
+  pointer-events: none;
+}
+.hero:before {
+  content: "";
+  position: absolute;
+  left: 23%;
+  width: 54%;
+  height: 6%;
+  bottom: -2%;
+  background: #75457355;
+  filter: blur(5px);
+  border-radius: 60%;
+}
+.hero img,
+.placed img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.zoomed .hero {
+  left: 26%;
+  top: 2%;
+  width: 48%;
+  height: 96%;
+}
+.zoomed .fixture,
+.zoomed .placed {
+  visibility: hidden;
+}
+.stage .placed,
+.stage .fixture {
+  position: absolute;
+  background: none;
+  border: none;
+  box-shadow: none;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  transform: none;
+  touch-action: none;
+  border-radius: 5px;
+}
+.fixture.focused,
+.stage .fixture:focus-visible,
+.placed.focused,
+.stage .placed:focus-visible {
+  outline: 2px dashed #6043a5;
+  background: #ffffff40;
+}
+.preview {
+  filter: drop-shadow(0 0 5px white);
+}
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.filters,
+.historyFilters {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.filters select,
+.historyFilters select,
+.workshop select {
+  background: #fbf7ff;
+  border: 1px solid #c8b8dd;
+  border-radius: 12px;
+  padding: 7px 4px;
+  min-height: 44px;
+  flex: 1;
+  min-width: 0;
+}
+.goods {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(108px, 31%), 1fr));
+  align-content: start;
+  gap: 9px;
+  overflow-y: auto;
+  max-height: clamp(210px, 53svh, 650px);
+  padding: 5px 3px 10px;
+}
+.empty {
+  grid-column: 1/-1;
+  padding: 12px;
+}
+.card {
+  flex-direction: column;
+  gap: 3px;
+  font-size: 14px;
+  padding: 6px 2px;
+  line-height: 1.6;
+  min-width: 0;
+}
+.card small {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: #6e527e;
+}
+.card small .jewel,
+.pay .jewel {
+  width: 25px;
+  height: 25px;
+}
+.series0 {
+  --paper: #ffe7f1;
+}
+.series1 {
+  --paper: #e0ebff;
+}
+.series2 {
+  --paper: #e2f4d9;
+}
+.series3 {
+  --paper: #fff0cc;
+}
+.tile {
+  display: block;
+  flex: none;
+  position: relative;
+  width: 78%;
+  max-width: 104px;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: 20%;
+  background: radial-gradient(ellipse at 36% 24%, white, var(--paper, #f5eaff));
+}
+.tile img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.tile .crop {
+  height: auto;
+  inset: auto;
+  max-width: none;
+}
+.hint,
+.backupTime {
+  color: #725283;
+  font-size: 13px;
+}
+.payArt {
+  margin: auto;
+}
+.pay label {
+  display: flex;
+  align-items: center;
+  justify-content: space-evenly;
+  font-size: 14px;
+  gap: 3px;
+  margin: 8px auto;
+}
+.pay label span {
+  width: 5.2em;
+  text-align: left;
+  white-space: nowrap;
+}
+.pay input {
+  width: 29%;
+  text-align: center;
+}
+.backupTime {
+  display: block;
+}
+dialog .jewels {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  width: 100%;
+  max-width: 100%;
+  gap: 3px;
+  padding: 5px;
+  font-size: 14px;
+  cursor: default;
+}
+dialog .jewels small {
+  font-size: clamp(10px, 2.9vw, 13px);
+}
+dialog .jewels span {
+  flex-direction: column;
+}
+.historyFilters {
+  flex-wrap: wrap;
+  margin: 16px auto;
+}
+.historyFilters select {
+  min-width: 125px;
+}
+.past-options {
+  font-size: 15px;
+}
+.workshop {
+  max-width: 1300px;
+  margin: auto;
+}
+.workshop h1 {
+  text-align: center;
+  font-size: clamp(20px, 3vw, 30px);
+}
+.workshop a {
+  color: #6342a7;
+}
+.workshop .atelier {
+  grid-template-columns: 1fr 1.15fr;
+}
+.workshop .panel {
+  min-width: 0;
+  padding: clamp(12px, 2vw, 25px);
+}
+.workshop .place {
+  top: 10px;
+}
+.workshop .frame {
+  max-width: min(100%, 58svh);
+}
+.workshop .filters {
+  margin: 12px auto;
+  flex-wrap: wrap;
+}
+.workshop .goods {
+  max-height: 205px;
+}
+.workshop textarea {
+  width: 100%;
+  font: 14px/1.6 monospace;
+  border: 1px solid #c8b8dd;
+  border-radius: 12px;
+  resize: vertical;
+  min-height: 220px;
+  height: 28svh;
+  padding: 10px;
+  white-space: pre;
+}
+.workshop p,
+.workshop label {
+  font-size: 15px;
+}
+.workshop input {
+  max-width: 100%;
+  font-size: 14px;
+}
+.workshop input[type="range"] {
+  width: 32%;
+}
+#feedback {
+  color: #853668;
+}
+@media (max-width: 899px) {
+  .workshop .atelier {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.prize-art {
+  display: flex;
+  gap: 7px;
+  justify-content: center;
+  margin: 7px auto;
+}
+.prize-art .tile {
+  width: min(17%, 62px);
+}
+.room .stage .nameplate {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  background: #fffcfae0;
+  border-radius: 14px;
+  padding: 3px 10px;
+  font-size: 14px;
+  max-width: 32%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.pay input {
+  padding: 4px 1px;
+}
+.room .card > span:not(.tile) {
+  max-width: 100%;
+}
+.room .card .jp {
+  display: inline;
+  text-wrap: balance;
+}
+dialog:has(.pay) .pay input {
+  font-size: 16px;
+}
+@media (max-width: 360px), (max-height: 700px) {
+  dialog:has(.pay) {
+    padding: 10px 6px;
+  }
+  dialog:has(.pay) .payArt {
+    width: 65px;
+  }
+  dialog:has(.pay) h2 {
+    font-size: 16px;
+  }
+  dialog:has(.pay) button {
+    font-size: 14px;
+    padding: 4px 7px;
+    min-height: 44px;
+  }
+}
+/* Full-room illustration and independently replaceable furniture. */
+.stage .fixture {
+  display: block;
+  overflow: visible;
+  touch-action: manipulation;
+}
+.fixture img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.fixture.prop,
+.fixture.stand,
+.placed {
+  filter: drop-shadow(0 2px 1px #50264940);
+}
+.fixture .staff {
+  position: absolute;
+  display: block;
+  bottom: 84%;
+  left: -13.75%;
+  width: 127.5%;
+  height: 517.24%;
+  overflow: hidden;
+  clip-path: inset(0 0 1.1% 0);
+}
+.staff img.old-wand,
+.tile img.old-wand {
+  position: absolute;
+  width: 206%;
+  height: 100%;
+  left: -98%;
+  object-fit: fill;
+}
+.fixture.stand > img {
+  position: relative;
+}
+.stage.zoomed {
+  background-size: 236% auto;
+  background-position: 51% 38%;
+}
+.stage.zoomed .hero {
+  top: 1%;
+  height: 98%;
+  left: 25.5%;
+  width: 49%;
+}
+.stage :is(button.placed, button.fixture):is(:hover, :active) {
+  transform: none;
+  background-color: #fff1;
+}
+.room .stage .nameplate {
+  background: #fffc;
+  color: #644468;
+  border: 1px solid #ffffffdf;
+  box-shadow: 0 1px 6px #5a345321;
+}
+.notice {
+  position: absolute;
+  inset: 12px 0 auto;
+  pointer-events: none;
+  width: fit-content;
+  max-width: 92%;
+  margin: auto;
+  border-radius: 15px;
+  padding: 6px 14px;
+  color: #633556;
+  background: #fffcf6f5;
+  box-shadow: 0 3px 18px #5d164730;
+  animation: fade-notice 3s forwards;
+  font-size: 14px;
+}
+@keyframes fade-notice {
+  0%,
+  76% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+.room {
+  height: 100svh;
+  min-height: 510px;
+  display: flex;
+  flex-direction: column;
+  padding: clamp(8px, 1.6svh, 20px) clamp(12px, 2vw, 32px);
+  gap: clamp(10px, 1.6svh, 24px);
+}
+.room header {
+  position: static;
+  width: 100%;
+  flex: none;
+}
+.room .atelier {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  grid-template-columns: minmax(0, 1.24fr) minmax(406px, 1fr);
+  align-items: center;
+  margin: 0 auto;
+  gap: clamp(10px, 1.8vw, 24px);
+}
+.room .place {
+  container-type: inline-size;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 12px;
+  height: 100%;
+  min-height: 0;
+}
+.room .frame {
+  width: 100%;
+  max-width: min(100%, calc(125svh - 214px));
+  flex: none;
+}
+.room .frame:has(+ .controls .adjust:nth-child(2)) {
+  max-width: min(100%, calc(125svh - 272px));
+}
+.room .wardrobe {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  width: 100%;
+  max-height: 100%;
+  min-height: 0;
+  padding: clamp(11px, 1.1vw, 18px);
+  border-radius: 26px;
+  background: linear-gradient(145deg, #fffefc, #fffaff 78%, #f5f0fc);
+  box-shadow:
+    0 12px 48px #58387a29,
+    0 0 0 1px #cbb7db,
+    inset 0 0 0 1px #eadaba;
+}
+.room .wardrobe:not(:has(.basics)) {
+  height: 100%;
+  max-height: min(810px, 100%);
+}
+.room-tabs,
+.adjust,
+.controls,
+.rack-intro,
+.price,
+.choice-label {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+}
+.controls {
+  background: #fffc;
+  box-shadow: 0 3px 12px #51366e19;
+  padding: 7px 10px;
+  border-radius: 21px;
+  width: fit-content;
+  max-width: 100%;
+  min-height: 58px;
+  flex-wrap: wrap;
+  font-size: 16px;
+}
+.controls:has(.adjust) {
+  gap: 6px;
+  flex-direction: column;
+}
+.adjust {
+  width: 100%;
+}
+.room .controls button,
+.room-tabs button,
+.filters button {
+  font-size: 15px;
+  min-height: 44px;
+  padding: 5px 10px;
+  border-radius: 14px;
+  min-width: 44px;
+}
+.room-tabs {
+  flex: none;
+  background: #eee8f5;
+  border-radius: 18px;
+  padding: 4px;
+  gap: 3px;
+}
+.room-tabs button {
+  flex: 1;
+  background: none;
+  border: none;
+  box-shadow: none;
+  min-width: 0;
+  white-space: nowrap;
+  color: #6d5982;
+  padding-inline: 3px;
+  gap: 4px;
+}
+.room-tabs .chosen {
+  color: white;
+  background: linear-gradient(140deg, #9061b6, #633d97);
+  box-shadow: 0 2px 6px #6036984d;
+}
+.room-tabs .sym {
+  width: 1.23em;
+}
+.rack-intro {
+  flex: none;
+  justify-content: space-between;
+  padding: 0 3px;
+  font-size: 14px;
+  color: #765583;
+}
+.collection-btn {
+  min-height: 40px;
+  gap: 4px;
+  padding: 3px 10px;
+  border-radius: 12px;
+  font-size: 14px;
+  background: #fffefa;
+  color: #674794;
+}
+.room .goods {
+  min-height: 0;
+  max-height: none;
+  padding: 3px 3px 6px;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #cbb6de transparent;
+}
+.room .goods:not(.basics) {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-auto-rows: max-content;
+  gap: 9px;
+  flex: 1;
+}
+.goods.basics {
+  display: block;
+}
+.matrix {
+  display: grid;
+  grid-template-columns: 49px repeat(5, minmax(0, 1fr));
+  grid-template-rows: 46px repeat(
+      4,
+      clamp(55px, min(6.5vw, calc((100svh - 286px) / 4)), 105px)
+    );
+  gap: 8px 6px;
+  align-items: stretch;
+}
+.series-1 {
+  --paper: #f1ecff;
+  --ink: #6b538f;
+}
+.series0 {
+  --ink: #ad305b;
+}
+.series1 {
+  --ink: #325399;
+}
+.series2 {
+  --ink: #296847;
+}
+.series3 {
+  --ink: #9a4e0d;
+}
+.grid-corner,
+.row-name {
+  font-size: 14px;
+  color: #644578;
+  align-self: center;
+}
+.matrix button {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  border-radius: 14px;
+  gap: 2px;
+  box-shadow: 0 2px 0 #60377418;
+  border: 1px solid color-mix(in srgb, var(--ink) 23%, white);
+  color: var(--ink);
+}
+.set-name {
+  font-size: clamp(12px, 1.05vw, 16px);
+  flex-direction: column;
+  background: var(--paper);
+  line-height: 1.12;
+}
+.matrix .set-name .jp {
+  white-space: nowrap;
+  letter-spacing: -0.04em;
+}
+.matrix .set-name[aria-pressed="true"] {
+  background: var(--ink);
+  color: white;
+}
+.set-name .jewel {
+  width: 21px;
+  height: 21px;
+}
+.set-name .sym {
+  width: 17px;
+  height: 17px;
+  font-size: 12px;
+}
+.matrix .swatch {
+  container-type: size;
+  background: radial-gradient(ellipse at 43% 39%, white 22%, var(--paper));
+  isolation: isolate;
+}
+.matrix .swatch.active,
+.room .card.chosen {
+  border-color: var(--ink);
+  box-shadow:
+    inset 0 0 0 1.5px var(--ink),
+    0 2px 1px #59345512;
+}
+.matrix .swatch.active {
+  background: var(--paper);
+}
+.swatch .tile {
+  background: none;
+  position: absolute;
+  width: min(96%, 91cqh);
+  height: auto;
+  border-radius: 6px;
+}
+.tick,
+.lock {
+  display: grid;
+  place-items: center;
+  position: absolute;
+  bottom: 2px;
+  right: 2px;
+  background: #fffdf5fa;
+  border: 1px solid #dcc6b5;
+  color: #805731;
+  border-radius: 50%;
+  width: 19px;
+  height: 19px;
+  font-size: 11px;
+}
+.tick {
+  bottom: auto;
+  top: 2px;
+  background: var(--ink);
+  color: white;
+  border-color: white;
+}
+.tick .sym,
+.lock .sym {
+  stroke-width: 2.6;
+}
+.price {
+  gap: 4px;
+  color: #58317b;
+  font-size: 14px;
+  white-space: nowrap;
+}
+.price .jewel {
+  width: 24px;
+  height: 24px;
+}
+.room .card {
+  --tone: var(--ink);
+  --tint: var(--paper);
+  border-radius: 17px;
+  justify-content: start;
+  font-size: 14px;
+  line-height: 1.4;
+  min-height: 44px;
+  padding: 5px 2px;
+  align-items: center;
+}
+.card small {
+  margin-top: auto;
+}
+.card .tile {
+  width: min(97%, 106px);
+  height: auto;
+  border-radius: 13px;
+}
+.room .choice-label {
+  font-size: 15px;
+  color: #6a426a;
+  flex: 1;
+  min-width: 0;
+  line-height: 1.32;
+}
+.empty {
+  display: flex;
+  gap: 12px;
+  flex-direction: column;
+  align-items: center;
+}
+@media (max-width: 960px) {
+  .room .atelier {
+    grid-template-columns: minmax(0, 1.02fr) minmax(338px, 1fr);
+  }
+  .room .wardrobe {
+    padding: 8px;
+    gap: 9px;
+    border-radius: 21px;
+  }
+  .matrix {
+    grid-template-columns: 40px repeat(5, minmax(0, 1fr));
+    gap: 7px 4px;
+  }
+  .matrix button {
+    border-radius: 11px;
+  }
+  .row-name,
+  .grid-corner,
+  .rack-intro,
+  .collection-btn {
+    font-size: 13px;
+  }
+  .room .controls button,
+  .room-tabs button,
+  .room .filters button {
+    font-size: 14px;
+    padding: 4px 6px;
+    gap: 3px;
+  }
+  .controls,
+  .adjust {
+    gap: 6px;
+    padding-inline: 3px;
+  }
+  .room .card {
+    font-size: 13px;
+  }
+  .room .goods:not(.basics) {
+    gap: 6px;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .room .choice-label {
+    font-size: 13px;
+    gap: 4px;
+  }
+  .filters select,
+  .filters button {
+    font-size: 14px;
+  }
+}
+@media (max-aspect-ratio: 9/10),
+  (max-width: 689px) and (orientation: portrait) {
+  .room {
+    padding: 8px;
+    gap: 9px;
+    min-height: 550px;
+  }
+  .room .atelier {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    gap: 9px;
+    max-width: 700px;
+    align-items: stretch;
+  }
+  .room .place {
+    gap: 7px;
+    justify-content: flex-start;
+    height: auto;
+  }
+  .room .frame,
+  .room .frame:has(+ .controls .adjust:nth-child(2)) {
+    max-width: min(100%, calc(64svh - 130px));
+    border-width: 2px;
+    border-radius: 18px;
+  }
+  .room .frame:has(+ .controls .adjust:nth-child(2)) {
+    max-width: min(100%, calc(64svh - 154px));
+  }
+  .frame > [data-act="zoom"] {
+    font-size: 13px;
+    padding: 3px 7px;
+    bottom: 5px;
+    right: 5px;
+  }
+  .room .controls {
+    min-height: 44px;
+    border-radius: 15px;
+    padding: 1px 4px 3px;
+    font-size: 14px;
+  }
+  .room .wardrobe {
+    padding: 7px;
+    gap: 7px;
+  }
+  .room-tabs {
+    padding: 3px;
+  }
+  .room .rack-intro {
+    font-size: 13px;
+  }
+  .matrix {
+    grid-template-rows: 42px repeat(4, minmax(46px, 1fr));
+    height: 100%;
+    gap: 5px;
+  }
+  .goods.basics {
+    flex: 1;
+  }
+  .matrix button {
+    font-size: clamp(9px, 2.68vw, 15px);
+  }
+  .room .goods:not(.basics) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .lock,
+  .tick {
+    width: 16px;
+    height: 16px;
+    font-size: 9px;
+  }
+  .room .card .tile {
+    max-width: 88px;
+  }
+  .room .controls:not(:has(.adjust)) {
+    width: 100%;
+    justify-content: space-evenly;
+  }
+  .room .controls > button:not(:only-child) {
+    flex: 1;
+    max-width: 175px;
+  }
+  .room .controls:has(.choice-label) > button {
+    flex: 0 0 auto;
+  }
+}
+@media (max-width: 365px) {
+  .room .goods:not(.basics) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .room .controls button,
+  .room-tabs button,
+  .room .filters button,
+  .room .rack-intro {
+    font-size: 12px;
+  }
+  .matrix {
+    gap: 5px 3px;
+    grid-template-columns: 37px repeat(5, minmax(0, 1fr));
+  }
+  .room .price {
+    font-size: 12px;
+  }
+}
+@media (orientation: landscape) and (max-height: 560px) {
+  .room {
+    min-height: 320px;
+    padding: 5px;
+    gap: 5px;
+  }
+  .room header {
+    font-size: 12px;
+  }
+  .room .atelier {
+    grid-template-columns: minmax(0, 1fr) minmax(300px, 1.15fr);
+    gap: 6px;
+  }
+  .room .frame,
+  .room .frame:has(+ .controls .adjust:nth-child(2)) {
+    max-width: min(100%, calc(132svh - 169px));
+  }
+  .room .frame:has(+ .controls .adjust:nth-child(2)) {
+    max-width: min(100%, calc(132svh - 234px));
+  }
+  .room .place {
+    gap: 4px;
+  }
+  .room .controls,
+  .room .controls button {
+    font-size: 12px;
+    min-height: 38px;
+    padding: 1px 4px;
+  }
+  .room .wardrobe {
+    gap: 4px;
+    padding: 3px;
+  }
+  .room-tabs button,
+  .room .filters select,
+  .collection-btn {
+    min-height: 35px;
+    font-size: 12px;
+  }
+  .matrix {
+    grid-template-rows: 40px repeat(4, 48px);
+    gap: 4px;
+  }
+  .room .adjust {
+    gap: 2px;
+  }
+  .room .adjust button {
+    min-width: 34px;
+  }
+  .room .goods:not(.basics) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .room .controls:has(.choice-label) {
+    flex-wrap: nowrap;
+    gap: 3px;
+  }
+}
+.shortcuts {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.shortcuts button {
+  font-size: 14px;
+  padding: 5px 9px;
+}
+.tabletop > span,
+.tabletop button {
+  white-space: nowrap;
+}
+dialog:has(.pay) p .jewel {
+  width: 24px;
+  height: 24px;
+  vertical-align: middle;
+}
+@container (max-width:465px) {
+  .room .tabletop > span {
+    display: none;
+  }
+  .room .controls:has(.tabletop) {
+    width: 100%;
+  }
+  .room .tabletop button {
+    flex: 1;
+    font-size: clamp(12px, 3.6cqw, 15px);
+    padding-inline: 1px;
+    gap: 1px;
+  }
+}
+@container (max-width:319px) {
+  .room .tabletop button {
+    flex-direction: column;
+    gap: 1px;
+    font-size: 11px;
+  }
+  .room .tabletop button .sym {
+    height: 12px;
+  }
+}

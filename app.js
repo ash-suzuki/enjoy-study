@@ -2,6 +2,8 @@ const uid = () =>
   Array.from(crypto.getRandomValues(new Uint32Array(4))).join("-");
 const app = document.querySelector("#app"),
   modal = document.querySelector("#modal");
+let retryWrite,
+  hasSave = false;
 let db,
   state,
   p,
@@ -97,28 +99,35 @@ const number = (n) =>
   '">' +
   esc(n) +
   "</b>";
-const coin = (i) =>
-  '<i role="img" aria-label="' +
-  subjects[i] +
-  '" class="coin c' +
-  i +
-  '">★</i>';
-const coins = (xs, earned = false) =>
-  '<div class="coins' +
-  (earned ? " earned" : "") +
-  '">' +
-  xs
-    .map(
-      (n, i) =>
-        '<span title="' +
-        subjects[i] +
-        '">' +
-        coin(i) +
-        number((earned ? "+" : "") + n) +
-        "</span>",
-    )
-    .join("") +
-  "</div>";
+// The order matches subjects and the four balances in existing saves.
+const jewelTypes = [
+  { id: "ruby", name: "ルビー" },
+  { id: "sapphire", name: "サファイア" },
+  { id: "emerald", name: "エメラルド" },
+  { id: "topaz", name: "トパーズ" },
+];
+function jewel(i) {
+  const { id, name } = jewelTypes[i];
+  return `<img class="jewel" src="assets/jewels/${id}.webp" alt="${name}" title="${name}（${subjects[i]}）" draggable="false">`;
+}
+function jewels(xs, { earned = false, names = false } = {}) {
+  const items = xs.map((n, i) => {
+    const label =
+      earned || names
+        ? '<small aria-hidden="true">' + jewelTypes[i].name + "</small>"
+        : "";
+    return (
+      "<span>" + jewel(i) + label + number((earned ? "+" : "") + n) + "</span>"
+    );
+  });
+  return (
+    '<div class="jewels' +
+    (earned ? " earned" : "") +
+    '" role="group" aria-label="ジュエル">' +
+    items.join("") +
+    "</div>"
+  );
+}
 function pop(html) {
   modal.innerHTML = html;
   if (!modal.open) modal.showModal();
@@ -144,9 +153,16 @@ async function init() {
     db.transaction("game").objectStore("game").get("main"),
   )) || { version: 1, rev: 0, current: 0, players: [profile("ひかり")] };
   p = state.players[state.current];
-  for (const player of state.players)
-    if (player.log[0]?.status === "playing") player.log[0].status = "quit";
-  await save();
+  hasSave = state.rev > 0;
+  let changed = false;
+  for (const player of state.players) {
+    if (upgradeRoom(player)) changed = true;
+    if (player.log[0]?.status === "playing") {
+      player.log[0].status = "quit";
+      changed = true;
+    }
+  }
+  if (!hasSave || changed) await save();
   home();
 }
 const playerUndoKey = () => ["undo-player", state.current];
@@ -176,12 +192,14 @@ function save(nextState = state, restoreScope) {
       store.put({ ...nextState, rev: state.rev + 1 }, "main");
     };
     tx.oncomplete = () => {
+      retryWrite = null;
       nextState.rev = state.rev + 1;
       state = nextState;
       p = state.players[state.current];
       resolve();
     };
-    tx.onabort = () =>
+    tx.onabort = () => {
+      retryWrite = stale ? null : () => save(nextState, restoreScope);
       reject(
         Error(
           stale
@@ -189,11 +207,13 @@ function save(nextState = state, restoreScope) {
             : "保存[ほぞん]に 失敗[しっぱい]。空[あ]き容量[ようりょう]を 見[み]てね。",
         ),
       );
+    };
   });
 }
 function failure(e) {
   console.error(e);
   busy = true;
+  modal.oncancel = (e) => e.preventDefault();
   pop(
     "<h2>" +
       jp("保存[ほぞん]を 確認[かくにん]できません") +
@@ -204,6 +224,12 @@ function failure(e) {
         "ブラウザで 保存[ほぞん]を 許可[きょか]するか、localhost から 開[ひら]いてね。",
       ) +
       "</p>" +
+      (retryWrite
+        ? btn(
+            "retryWrite",
+            sym("replay") + jp("保存[ほぞん]を 再試行[さいしこう]"),
+          )
+        : "") +
       btn("reload", jp("読[よ]み直[なお]す")) +
       (state ? btn("export", "バックアップ") : ""),
   );
@@ -220,14 +246,16 @@ function download(personal = false) {
     : "all";
   link.download = "manabi-ai-" + label + "-" + Date.now() + ".json";
   link.click();
+  noteBackup(personal);
   setTimeout(() => URL.revokeObjectURL(link.href), 5000);
 }
 function home() {
   r = null;
+  studio = order = drag = candidate = null;
   draw(
     '<div class="cover"></div><header>' +
       btn("players", '<span class="name">' + esc(p.name) + "</span>", "glass") +
-      coins(p.coins) +
+      jewels(p.coins) +
       btn("settings", jp("設定[せってい]"), "glass") +
       "</header>" +
       '<div class="landing"><h1 class="brand">' +
@@ -269,11 +297,13 @@ function home() {
       ) +
       "<nav>" +
       btn("history", jp("記録[きろく]・復習[ふくしゅう]")) +
+      btn("room", jp("部屋[へや]")) +
       btn("awards", logo) +
       '</nav></section><small id="offline"></small></div>',
     "home",
   );
   offline();
+  remindBackup();
 }
 function players() {
   pop(
@@ -310,8 +340,22 @@ function settings() {
       '"></label>' +
       btn("apply", jp("保存[ほぞん]"), "primary") +
       closeBtn() +
-      "<hr><p>" +
-      jp("このブラウザに 保存済[ほぞんず]み") +
+      "<hr>" +
+      btn("packList", "アドオン") +
+      btn("reloadData", jp("更新[こうしん]を 確認[かくにん]")) +
+      '<p id="storage">' +
+      jp("記録[きろく]を 守[まも]るために バックアップを 作[つく]ろう。") +
+      "</p><p>" +
+      jp(
+        hasSave
+          ? "前回[ぜんかい]の 記録[きろく]を 読[よ]み込[こ]みました。"
+          : "このブラウザに 保存済[ほぞんず]み",
+      ) +
+      '</p><p id="capacity"></p>' +
+      (navigator.storage?.persist
+        ? btn("persist", sym("check") + jp("保存[ほぞん]を 保護[ほご]する"))
+        : "") +
+      "<p>" +
       "</p>" +
       "<fieldset><legend>「" +
       esc(p.name) +
@@ -319,10 +363,11 @@ function settings() {
       jp("一人[ひとり]分[ぶん]") +
       "</legend>" +
       btn("export-player", jp("一人[ひとり]分[ぶん]の バックアップ")) +
+      archiveTools(true) +
       "<label>" +
       sym("upload") +
       jp("一人[ひとり]分[ぶん]を 復元[ふくげん]する") +
-      '<input id="import-player" type="file" accept=".json"></label>' +
+      '<input id="import-player" type="file" accept=".json,.zip"></label>' +
       btn(
         "undo-player",
         jp("この人[ひと]の 復元[ふくげん]を 取[と]り消[け]す"),
@@ -331,18 +376,28 @@ function settings() {
       jp("全員[ぜんいん]分[ぶん]") +
       "</legend>" +
       btn("export", jp("全員[ぜんいん]の バックアップ")) +
+      archiveTools(false) +
       "<label>" +
       sym("upload") +
       jp("全員[ぜんいん]分[ぶん]を 復元[ふくげん]する") +
-      '<input id="import" type="file" accept=".json"></label>' +
+      '<input id="import" type="file" accept=".json,.zip"></label>' +
       btn("undo", jp("全員[ぜんいん]の 復元[ふくげん]を 取[と]り消[け]す")) +
       "</fieldset>" +
-      '<p><a href="assets/OFL.txt" target="_blank">Klee One / OFL</a></p>',
+      '<p><a href="assets/OFL.txt" target="_blank">Klee One / OFL</a> · <a href="vendor/fflate-LICENSE.txt" target="_blank">fflate</a> · <a href="vendor/js-yaml-LICENSE.txt" target="_blank">js-yaml</a> · <a href="vendor/sha256-LICENSE.txt" target="_blank">js-sha256</a></p>',
   );
+  storageInfo();
 }
-let pending;
-function confirmImport(x, personal = false) {
-  pending = null;
+let pending, archivedUndo;
+function confirmImport(
+  x,
+  personal = false,
+  validateOnly = false,
+  previous = null,
+) {
+  if (!validateOnly) {
+    pending = null;
+    archivedUndo = null;
+  }
   // Only text is inserted into the DOM. Reject unknown diagram data before rendering.
   try {
     if (x.version !== 1) throw Error();
@@ -351,6 +406,7 @@ function confirmImport(x, personal = false) {
         ? x.scope !== "player" || x.players !== undefined
         : x.scope !== undefined || x.player !== undefined
     ) {
+      if (validateOnly) return false;
       pop(
         jp(personal ? "一人[ひとり]分[ぶん]" : "全員[ぜんいん]分[ぶん]") +
           jp("の ファイルを 選[えら]んでね。") +
@@ -386,6 +442,8 @@ function confirmImport(x, personal = false) {
         )
       )
         throw Error();
+      validateInventory(u);
+      validateLedger(u);
       if (!u.orders || typeof u.orders !== "object" || Array.isArray(u.orders))
         throw Error();
       for (const [key, d] of Object.entries(u.orders)) {
@@ -408,6 +466,7 @@ function confirmImport(x, personal = false) {
       for (const l of u.log) {
         if (
           !Array.isArray(l.rows) ||
+          (l.created !== undefined && !Number.isFinite(+new Date(l.created))) ||
           !Array.isArray(l.bonus) ||
           !Array.isArray(l.gain) ||
           !Array.isArray(l.badges) ||
@@ -442,6 +501,13 @@ function confirmImport(x, personal = false) {
               !Number.isInteger(q.seed))
           )
             throw Error();
+          if (
+            q.opts &&
+            (!Array.isArray(t.opts) ||
+              t.opts.length !== q.opts.length ||
+              !q.opts.every((opt) => t.opts.includes(opt)))
+          )
+            throw Error();
           const original =
             q.s === 1 ? generate(q.grade, q.g, q.id, q.seed) : byId.get(q.id);
           const saved = JSON.stringify(q);
@@ -462,6 +528,8 @@ function confirmImport(x, personal = false) {
         }
       }
     }
+    if (validateOnly) return true;
+    archivedUndo = previous;
     pending = x;
     const message = personal
       ? "<h2>" +
@@ -482,6 +550,25 @@ function confirmImport(x, personal = false) {
         "</p>";
     pop(
       message +
+        "<p>" +
+        number(usersOf(x).length) +
+        jp("人[にん] ・ ") +
+        number(usersOf(x).reduce((n, u) => n + u.log.length, 0)) +
+        jp("件[けん]の 記録[きろく]") +
+        "</p>" +
+        btn(
+          personal ? "export-player" : "export",
+          jp("今[いま]の 記録[きろく]を 保存[ほぞん]"),
+        ) +
+        (previous
+          ? btn(
+              "archiveUndo",
+              sym("undo") +
+                jp(
+                  "ファイル 内[ない]の 一[ひと]つ 前[まえ]の 記録[きろく]を 見[み]る",
+                ),
+            )
+          : "") +
         closeBtn() +
         btn(
           "restore",
@@ -492,6 +579,7 @@ function confirmImport(x, personal = false) {
         ),
     );
   } catch {
+    if (validateOnly) return false;
     pop(jp("この データは 使[つか]えません。") + closeBtn());
   }
 }
@@ -499,14 +587,19 @@ document.onchange = async ({ target }) => {
   if (!["import", "import-player"].includes(target.id) || !target.files.length)
     return;
   const file = target.files[0];
-  let data;
+  const personal = target.id === "import-player";
+  if (busy) return;
+  busy = true;
+  let result;
   try {
-    data = JSON.parse(await file.text());
+    result = await readBackup(file, personal);
   } catch {
-    data = null;
+    result = { data: null };
+  } finally {
+    busy = false;
   }
   if (modal.open && target.isConnected && target.files[0] === file)
-    confirmImport(data, target.id === "import-player");
+    confirmImport(result.data, personal, false, result.previous);
 };
 // One local Web Audio context. A new operation can interrupt the result fanfare.
 const ringing = new Set();
@@ -573,6 +666,7 @@ function fanfare() {
 }
 async function start(from, review = false) {
   const { grade, mode, sec } = from;
+  includedRows = null;
   queue = review ? reviewList(from) : [];
   if (review && !queue.length) return;
   r = {
@@ -635,7 +729,25 @@ async function next() {
     return;
   }
   const source = queue.shift();
-  let q = source?.q || nextQuestion(p, r);
+  let q = source?.q;
+  if (!q) {
+    try {
+      q = nextQuestion(p, r);
+      if (!q) throw Error();
+    } catch {
+      r.status = "quit";
+      r.end = Date.now();
+      if (!r.rows.length) p.log.shift();
+      await save();
+      home();
+      pop(
+        jp(
+          "問題[もんだい]を 作[つく]れませんでした。教材[きょうざい]の 更新[こうしん]を 確認[かくにん]してね。",
+        ) + closeBtn(),
+      );
+      return;
+    }
+  }
   // Keep old attempts intact in history. Reviews use the updated choices.
   if (source && q.opts) {
     const id = q.id === "read-大きい" ? "read-大きな" : q.id;
@@ -644,6 +756,8 @@ async function next() {
   const x = {
     id: uid(),
     source: source?.id,
+    edition: "1.4",
+    material: materialSource(q),
     q,
     opts:
       q.fig?.[0] === "locate"
@@ -711,7 +825,7 @@ function play() {
   let html =
     "<header>" +
     btn("leave", jp("戻[もど]る"), "glass") +
-    coins(p.coins) +
+    jewels(p.coins) +
     '<b id="time" class="glass">' +
     (r.review ? jp("復習[ふくしゅう]") : "") +
     '</b></header><section class="panel quiz"><div><div class="progress">' +
@@ -727,9 +841,8 @@ function play() {
     html +=
       '<div class="correct"><b>' +
       jp("◯ 正解[せいかい]！") +
-      '</b><span><i class="coin c' +
-      q.s +
-      '">★</i>' +
+      "</b><span>" +
+      jewel(q.s) +
       number("+" + x.paid) +
       "</span><h3>" +
       solution(q) +
@@ -845,6 +958,7 @@ async function submit(values) {
   r.last = Date.now();
   const z = answer(p, r, values);
   if (!z) return;
+  r.rows.at(-1).tries.at(-1).id = uid();
   beep(z.ok);
   if (!z.ok) {
     fields = fields.map(() => "");
@@ -906,7 +1020,7 @@ function page(title, html, v) {
   draw(
     "<header>" +
       btn("home", "ホーム", "glass") +
-      coins(p.coins) +
+      jewels(p.coins) +
       '</header><section class="panel list"><h2>' +
       title +
       "</h2>" +
@@ -926,24 +1040,163 @@ function label(l) {
     (l.status === "done" ? "" : jp("（途中[とちゅう]）"))
   );
 }
-function history() {
+const genreLabels = [
+  "もじ・かんじ・よみ",
+  "ことば",
+  "ぶんの くみたて",
+  "どっかい",
+  "かずと けいさん",
+  "ずけい",
+  "りょうと かんけい",
+  "ひょう・グラフ",
+  "ちから・ひかり・おと",
+  "ものの せいしつ",
+  "いきもの",
+  "てんき・ちきゅう",
+  "ちいき・ちり",
+  "くらし・しごと",
+  "れきし",
+  "きまり・せいじ",
+];
+function materialSource(q) {
+  if (q.s === 1) return "engine.js";
+  if (q.id.startsWith("read-")) return "data/kanji.txt";
+  if (q.practice) {
+    if (q.s === 3) return "data/japan.json ・ tools/practice.py";
+    return "data/kanji_readings.csv ・ data/kanji_appendix.csv";
+  }
+  return "data/" + ["ja", "", "science", "social"][q.s] + ".csv";
+}
+function materialInfo(row) {
+  const q = row.q;
+  return (
+    '<p class="past-options">' +
+    genreLabels[4 * q.s + q.g] +
+    " ・ " +
+    jp("教材[きょうざい] ") +
+    (row.edition ? esc(row.edition) : jp("旧版[きゅうはん]")) +
+    "<br>" +
+    jp("出典[しゅってん]　まなびAI ") +
+    esc(row.material || materialSource(q)) +
+    " / " +
+    esc(q.id) +
+    (q.s === 1 ? " #" + esc(q.seed) : "") +
+    "</p>"
+  );
+}
+let includedRows, lastFilters;
+function history(restore = false) {
   r = null;
+  if (!restore) lastFilters = null;
+  const filter = (id, title, items) =>
+    roomSelect(
+      id,
+      [["", title], ...items.map((v, i) => [i, v])],
+      lastFilters?.[id] ?? "",
+      title,
+    );
   page(
     jp("記録[きろく]・復習[ふくしゅう]"),
+    '<div class="historyFilters">' +
+      filter(
+        "hist-grade",
+        "学年（がくねん）",
+        grades.map((n) => n + "ねんせい"),
+      ) +
+      filter("hist-mode", "モード", subjects) +
+      filter("hist-run", "プレイ", ["ふつう", "ふくしゅう", "とちゅう"]) +
+      filter("hist-subject", "教科（きょうか）", subjects.slice(0, 4)) +
+      filter(
+        "hist-genre",
+        "ジャンル",
+        genreLabels.map((n, i) => subjects[Math.floor(i / 4)] + "・" + n),
+      ) +
+      filter("hist-first", "解答（かいとう）", [
+        "いっぱつ せいかい",
+        "はじめに しっぱい",
+        "みかいとう",
+      ]) +
+      '<input aria-label="ひづけ" id="hist-date" type="date" value="' +
+      (lastFilters?.["hist-date"] || "") +
+      '">' +
+      btn("clearFilters", jp("解除[かいじょ]")) +
+      '</div><div id="records"></div>',
+    "history",
+  );
+  app.querySelector(".historyFilters").onchange = filterHistory;
+  filterHistory();
+}
+function filterHistory() {
+  lastFilters = Object.fromEntries(
+    Array.from(
+      app.querySelectorAll(".historyFilters :is(input,select)"),
+      (el) => [el.id, el.value],
+    ),
+  );
+  const get = (id) => lastFilters["hist-" + id];
+  const match = (key, v) => get(key) === "" || +get(key) === v;
+  const date = get("date"),
+    run = get("run");
+  includedRows = new Set();
+  app.querySelector("#records").innerHTML =
     p.log
-      .map((l, i) =>
-        btn(
+      .map((l, i) => {
+        const day = new Date(l.created);
+        if (
+          !match("grade", l.grade - 1) ||
+          !match("mode", l.mode) ||
+          (date &&
+            (!Number.isFinite(+day) ||
+              date !==
+                new Date(+day - day.getTimezoneOffset() * 60000)
+                  .toISOString()
+                  .slice(0, 10)))
+        )
+          return "";
+        if (run === "2" ? l.status === "done" : !match("run", l.review ? 1 : 0))
+          return "";
+        let count = 0;
+        for (const x of l.rows) {
+          if (
+            match("subject", x.q.s) &&
+            match("genre", 4 * x.q.s + x.q.g) &&
+            match("first", !x.tries.length ? 2 : x.tries[0].ok ? 0 : 1)
+          ) {
+            includedRows.add(x);
+            count++;
+          }
+        }
+        if (!count && l.rows.length) return "";
+        return btn(
           "result:" + i,
           "<small>" +
-            new Date(l.created).toLocaleString("ja-JP") +
+            (Number.isFinite(+day) ? day.toLocaleString("ja-JP") : "") +
             "</small><br>" +
             label(l) +
+            "　" +
+            number(count) +
+            jp("問[もん]") +
             sym("arrow"),
           "wide",
-        ),
-      )
-      .join("") || jp("まだ 記録[きろく]が ありません。"),
-    "history",
+        );
+      })
+      .join("") || jp("当[あ]てはまる 記録[きろく]が ありません。");
+}
+function tryLine(x, t, j) {
+  const repeated =
+    !t.ok &&
+    !t.error &&
+    t.key !== undefined &&
+    x.tries.slice(0, j).some((v) => v.key === t.key);
+  return (
+    "<p>" +
+    number(j + 1) +
+    " " +
+    (t.ok ? "○" : t.error ? jp("入力[にゅうりょく]ミス") : "×") +
+    " " +
+    (x.q.opts ? choice(x.q, t.input[0]) : mathText(t.input.join("・"))) +
+    (repeated ? jp("（同[おな]じ 答[こた]え）") : "") +
+    "</p>"
   );
 }
 // Award names are also stored as inventory keys. Translate only for display.
@@ -959,7 +1212,9 @@ function awardText(name) {
     "した ひ": "した 日[ひ]",
     もん: "問[もん]",
     さいご: "最後[さいご]",
-    うわぎ: "上[うわ]着[ぎ]",
+    いしょう: "衣装[いしょう]",
+    うでかざり: "腕飾[うでかざ]り",
+    あしもと: "足元[あしもと]",
     きねん: "記念[きねん]",
     ほんだな: "本棚[ほんだな]",
     へや: "部屋[へや]",
@@ -968,7 +1223,6 @@ function awardText(name) {
     まほう: "魔法[まほう]",
     つえ: "杖[つえ]",
     かざり: "飾[かざ]り",
-    かぐ: "家[か]具[ぐ]",
   };
   for (const [kana, marked] of Object.entries(words))
     name = name.replace(kana, marked);
@@ -981,12 +1235,12 @@ function badge(i, j) {
     " × " +
     number(marks[j]) +
     '<br><span class="prize">' +
-    range(4).map(coin).join("") +
+    range(4).map(jewel).join("") +
     " × " +
     number(amount) +
-    jp("枚[まい]") +
+    jp("個[こ]") +
     "</span> " +
-    (item ? "＋ " + awardText(item) : "")
+    (item ? "＋ " + awardText(item) + prizeArt(i, j) : "")
   );
 }
 function awards() {
@@ -1025,6 +1279,7 @@ function awards() {
   );
 }
 function result(i) {
+  const filter = view === "history" && r === null ? includedRows : null;
   index = i;
   r = p.log[i];
   const first = r.rows.filter((x) => x.paid && x.tries.length === 1).length,
@@ -1034,7 +1289,7 @@ function result(i) {
   page(
     label(r),
     '<div class="rewards"><div class="get">Get!!</div>' +
-      coins(earned, true) +
+      jewels(earned, { earned: true }) +
       '</div><div class="stats">' +
       "<span>" +
       jp("正解[せいかい]") +
@@ -1052,7 +1307,7 @@ function result(i) {
         ? '<details class="bonus"><summary>' +
           logo +
           "</summary>" +
-          jp("獲得[かくとく]コインに 含[ふく]まれる ボーナス") +
+          jp("獲得[かくとく]ジュエルに 含[ふく]まれる ボーナス") +
           r.badges
             .map((id) => "<p>★ " + badge(...id.split("-").map(Number)) + "</p>")
             .join("") +
@@ -1061,40 +1316,51 @@ function result(i) {
       "<h3>" +
       jp("問題[もんだい]の おさらい") +
       "</h3>" +
+      (filter && r.rows.some((x) => !filter.has(x))
+        ? "<p>" +
+          jp(
+            "条件[じょうけん]に 合[あ]う 問題[もんだい]だけを 表示中[ひょうじちゅう]。成績[せいせき]と 復習[ふくしゅう]は この 回[かい]の 全体[ぜんたい]です。",
+          ) +
+          "</p>"
+        : "") +
       r.rows
-        .map(
-          (x, j) =>
-            "<details><summary>" +
-            (x.paid
-              ? x.tries.length === 1
-                ? "○"
-                : "△"
-              : jp("未完了[みかんりょう]")) +
-            " " +
-            number(j + 1) +
-            "　" +
-            lesson(x.q, "q") +
-            "</summary>" +
-            problem(x.q) +
-            '<p class="answer">' +
-            jp("答[こた]え　") +
-            solution(x.q) +
-            '</p><p class="why">' +
-            lesson(x.q, "why") +
-            "</p>" +
-            x.tries
-              .map(
-                (t) =>
-                  "<p>" +
-                  (t.ok ? "○" : t.error ? jp("入力[にゅうりょく]ミス") : "×") +
-                  " " +
-                  (x.q.opts
-                    ? choice(x.q, t.input[0])
-                    : mathText(t.input.join("・"))) +
-                  "</p>",
-              )
-              .join("") +
-            "</details>",
+        .map((x, j) =>
+          filter && !filter.has(x)
+            ? ""
+            : "<details><summary>" +
+              (x.paid
+                ? x.tries.length === 1
+                  ? "○"
+                  : "△"
+                : jp("未完了[みかんりょう]")) +
+              " " +
+              number(j + 1) +
+              "　" +
+              lesson(x.q, "q") +
+              "</summary>" +
+              problem(x.q) +
+              '<p class="answer">' +
+              jp("答[こた]え　") +
+              solution(x.q) +
+              '</p><p class="why">' +
+              lesson(x.q, "why") +
+              "</p>" +
+              (x.opts
+                ? '<p class="past-options">' +
+                  x.opts.map((v) => choice(x.q, v)).join(" ／ ") +
+                  "</p>"
+                : "") +
+              "<small>" +
+              subjectText(x.q.s) +
+              " ・ " +
+              lesson(x.q, "title") +
+              " ・ " +
+              jewel(x.q.s) +
+              number(x.paid || 0) +
+              "</small>" +
+              x.tries.map((t, i) => tryLine(x, t, i)).join("") +
+              materialInfo(x) +
+              "</details>",
         )
         .join("") +
       btn("history", jp("記録[きろく]へ"), "wide"),
@@ -1105,6 +1371,59 @@ async function action(a, k) {
   const n = Number(k),
     val = (id) => document.getElementById(id).value;
   switch (a) {
+    case "persist":
+      return storageInfo(true);
+    case "archiveUndo":
+      if (archivedUndo)
+        return confirmImport(archivedUndo, archivedUndo.scope === "player");
+      return;
+    case "archive":
+    case "archive-player":
+      try {
+        return await portableBackup(a === "archive-player");
+      } catch {
+        return pop(
+          jp(
+            "ZIPを 作[つく]れません。通常[つうじょう]の バックアップを 試[ため]してね。",
+          ) + closeBtn(),
+        );
+      }
+    case "reloadData":
+      return checkRelease();
+    case "clearFilters":
+      return history();
+    case "packList":
+    case "removePack":
+    case "deletePack":
+    case "switchPack":
+    case "installPack":
+      return packAction(a, n);
+    case "room":
+    case "rt":
+    case "ledger":
+    case "selectItem":
+    case "starter":
+    case "closet":
+    case "quickShop":
+    case "mount":
+    case "unmount":
+    case "focusSlot":
+    case "useItem":
+    case "zoom":
+    case "resetDress":
+    case "removePart":
+    case "wear":
+    case "checkout":
+    case "buy":
+    case "autoPay":
+    case "put":
+    case "object":
+    case "move":
+    case "forward":
+    case "backward":
+    case "depth":
+    case "store":
+      return roomAction(a, k);
     case "grade":
       p.grade = n;
       break;
@@ -1161,6 +1480,8 @@ async function action(a, k) {
     }
     case "restore": {
       if (!pending) return;
+      for (const u of usersOf(pending))
+        if (u.log[0]?.status === "playing") u.log[0].status = "quit";
       if (pending.scope === "player") {
         const players = state.players.slice();
         players[state.current] = pending.player;
@@ -1179,7 +1500,7 @@ async function action(a, k) {
     case "home":
       return home();
     case "history":
-      return history();
+      return history(view === "result" && includedRows !== null);
     case "awards":
       return awards();
     case "result":
@@ -1194,7 +1515,7 @@ async function action(a, k) {
         "<h3>" +
           jp("ここで 終[お]わる？") +
           "</h3><p>" +
-          jp("もらった コインは 残[のこ]るよ。") +
+          jp("もらった ジュエルは 残[のこ]るよ。") +
           "</p>" +
           btn("quit", jp("終[お]わる")) +
           btn("resume", jp("続[つづ]ける"), "primary"),
@@ -1225,12 +1546,22 @@ async function action(a, k) {
 }
 document.onclick = async (e) => {
   const b = e.target.closest("button");
-  if (!b) {
+  if (!b?.dataset.act) {
     if (e.target.closest("summary, input[type=file]")) pressSound("select");
     return;
   }
   if (b.disabled) return;
   const [a, k] = b.dataset.act.split(":");
+  if (a === "retryWrite" && retryWrite) {
+    b.disabled = true;
+    try {
+      await retryWrite();
+      location.reload();
+    } catch (err) {
+      failure(err);
+    }
+    return;
+  }
   if (busy && !["reload", "export"].includes(a)) return;
   if (view === "result") stopTones();
   pressSound(a);
@@ -1262,4 +1593,4 @@ async function offline() {
     el.innerHTML = jp("オフラインの 準備[じゅんび]が できませんでした");
   }
 }
-init().catch(failure);
+document.addEventListener("DOMContentLoaded", () => init().catch(failure));

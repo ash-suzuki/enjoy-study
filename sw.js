@@ -1,6 +1,7 @@
+importScripts("room-assets.js");
 const scope = self.registration.scope;
 const prefix = "hoshisaki-" + scope + "-";
-const key = prefix + "18";
+const key = prefix + "22";
 const files = [
   "index.html",
   "manifest.webmanifest",
@@ -10,9 +11,32 @@ const files = [
   "app.js",
   "figures.js",
   "questions.js",
+  "room.css",
+  "catalog.js",
+  "room.js",
+  "dressing.js",
+  "addons.js",
+  "archive.js",
+  "addon-builder.html",
+  "builder.js",
+  "hero-v1.json",
+  "room-v1.json",
+  "hero-v2.json",
+  "room-assets.js",
+  "vendor/fflate.js",
+  "vendor/fflate-LICENSE.txt",
+  "vendor/js-yaml.min.js",
+  "vendor/js-yaml-LICENSE.txt",
+  "vendor/sha256.min.js",
+  "vendor/sha256-LICENSE.txt",
+  ...stageFiles,
   "assets/academy.webp",
   "assets/icon.png",
   "assets/icons.webp",
+  "assets/jewels/ruby.webp",
+  "assets/jewels/sapphire.webp",
+  "assets/jewels/emerald.webp",
+  "assets/jewels/topaz.webp",
   "assets/manabi-ai.webp",
   "assets/clear-getter.webp",
   "assets/KleeOne-Regular.ttf",
@@ -66,7 +90,8 @@ async function latest(request, url) {
 
 self.onfetch = (event) => {
   const { request } = event;
-  if (request.method !== "GET") return;
+  // The explicit release check must inspect the network without updating the live cache.
+  if (request.method !== "GET" || request.cache === "no-store") return;
   const url = new URL(request.url);
   if (request.mode === "navigate") url.search = "";
   // The directory URL and index.html share one offline copy.

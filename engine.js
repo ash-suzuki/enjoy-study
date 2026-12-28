@@ -1220,6 +1220,9 @@ function orderedPool(ids, grade, last) {
   if (last === result[0] && result.length > 1) result.push(result.shift());
   return result;
 }
+// A broken template must not block the other questions in its genre.
+// Only exclude it for this page load, so a corrected release can rejoin the bag.
+const brokenTemplates = new Set();
 function nextQuestion(p, r) {
   const { grade, mode } = r;
   const d = (p.orders[grade + "-" + mode] ??= {
@@ -1241,7 +1244,10 @@ function nextQuestion(p, r) {
   d.last[s] = g;
   const bag = (d.bags[s + "-" + g] ??= { ids: [] });
   const allowed = (q) => q && q.s === s && q.g === g && q.grade <= grade;
-  const math = templates[g][grade - 1];
+  const templateKey = (id) => grade + "/" + g + "/" + id;
+  const math = templates[g][grade - 1].filter(
+    (id) => !brokenTemplates.has(templateKey(id)),
+  );
   bag.ids = bag.ids.filter((id) =>
     s === 1 ? math.includes(id) : allowed(byId.get(id)),
   );
@@ -1273,20 +1279,29 @@ function nextQuestion(p, r) {
             bag.last,
           );
   }
-  const id = (bag.last = bag.ids.shift());
-  if (s !== 1) return byId.get(id);
-  for (let i = 0; i < 100; i++) {
-    const q = generate(grade, g, id),
-      sig = JSON.stringify([q.q, q.fig]);
-    if (
-      q.ans.every((x) => rational(x)?.valid || q.opts?.includes(x)) &&
-      sig !== bag.sig
-    ) {
-      bag.sig = sig;
-      return q;
+  if (s !== 1) return byId.get((bag.last = bag.ids.shift()));
+  const remaining = new Set(math);
+  while (remaining.size) {
+    if (!bag.ids.length) bag.ids = shuffle([...remaining], bag.last);
+    const id = bag.ids.shift();
+    if (!remaining.delete(id)) continue;
+    try {
+      for (let i = 0; i < 100; i++) {
+        const q = generate(grade, g, id),
+          sig = JSON.stringify([q.q, q.fig]);
+        if (q.ans.length && judge(q, q.ans).ok && sig !== bag.sig) {
+          bag.last = id;
+          bag.sig = sig;
+          return q;
+        }
+      }
+    } catch (error) {
+      console.warn("Skipped maths template", id, error);
     }
+    brokenTemplates.add(templateKey(id));
   }
-  throw Error("さんすうの データを つくれません");
+  d.queue.unshift([s, g]);
+  throw Error("算数[さんすう]の 問題[もんだい]が 足[た]りません。");
 }
 function reviewList(r) {
   const bins = {};
@@ -1309,14 +1324,19 @@ const marks = [1, 3, 10, 30, 100, 300, 1000],
       .slice(0, 4)
       .flatMap((x) => [x + "・いっぱつ", x + "・せいかい"]),
   ];
+function awardParts(i, j) {
+  if (i === 0 && j === 6) return range(5);
+  if ((i === 0 || i === 3) && j === 5) return [1, 2, 3];
+  return [0];
+}
 function prize(i, j) {
   const item =
     i === 0
       ? [
           "かみかざり",
-          "うわぎ",
-          "ボトムス",
-          "くつ",
+          "いしょう",
+          "うでかざり",
+          "あしもと",
           "まほうの つえ",
           "きねんコーデ",
           "1000もんコーデ",
@@ -1326,7 +1346,7 @@ function prize(i, j) {
         : i === 3
           ? [
               "",
-              "きねんの うわぎ",
+              "きねんの いしょう",
               "",
               "きねんの つえ",
               "",
@@ -1334,7 +1354,7 @@ function prize(i, j) {
               "",
             ][j]
           : i >= 5 && j === (i % 2 ? 5 : 4)
-            ? axes[i] + "の かぐ"
+            ? axes[i] + "の アイテム"
             : "";
   return { item, amount: i === 0 ? 16 * 2 ** j : 16 };
 }
@@ -1350,11 +1370,7 @@ function count(p, r, i) {
     p.coins[k] += amount;
     r.bonus[k] += amount;
     if (item)
-      for (const part of j === 6 && i === 0
-        ? range(5)
-        : item.includes("コーデ")
-          ? [1, 2, 3]
-          : [0])
+      for (const part of awardParts(i, j))
         p.owned.push(id + "-" + k + "-" + part);
   }
 }

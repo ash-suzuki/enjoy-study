@@ -1,0 +1,175 @@
+// The game and the offline workshop use the same composite and thumbnails.
+const labelOf = (it) =>
+  jp(it.source === "addon" ? addonLabel(it.name) : it.name);
+const itemTitle = (it) => jp(themeName(it.i)) + " · " + labelOf(it);
+const heroBase = artFile("hero"),
+  unavailable = new Set();
+const frames = {
+  head: [
+    [494, 12, 235],
+    [480, 0, 198],
+    [452, 0, 318],
+    [501, 0, 177],
+    [546, 65, 114],
+  ],
+  wrist: [
+    [213, 613, 181],
+    [213, 613, 181],
+    [213, 613, 181],
+    [213, 613, 181],
+    [278, 676, 80],
+  ],
+  outfit: [163, 258, 700],
+  shoes: [272, 1050, 478],
+};
+function itemArt(it, mini = false) {
+  if (!it) return "";
+  if (!it.src) return '<span class="missing">?</span>';
+  const style = [];
+  if (!it.shape && it.variant)
+    style.push("filter:hue-rotate(" + it.variant * 43 + "deg) saturate(1.15)");
+  if (it.shape && !fixedSlots.includes(it.surface)) {
+    const hues =
+      it.shape === "plant"
+        ? [0, -34, 18, 42]
+        : it.shape === "grimoire"
+          ? [-18, 200, 96, 13]
+          : [0, -64, 110, 45];
+    style.push("filter:hue-rotate(" + (hues[it.i] + it.variant * 5) + "deg)");
+  }
+  const crop = mini && !it.width;
+  if (crop) {
+    const frame = frames[it.kind],
+      [x, y, w] = Array.isArray(frame[0]) ? frame[it.i < 0 ? 4 : it.i] : frame;
+    style.push(
+      "left:" + (-100 * x) / w + "%",
+      "top:" + (-100 * y) / w + "%",
+      "width:" + 102400 / w + "%",
+    );
+  }
+  return (
+    '<img draggable="false" alt="" src="' +
+    it.src +
+    '" style="' +
+    style.join(";") +
+    '" class="' +
+    (crop ? "crop " : "") +
+    (it.original === "weapon" ? "old-wand" : "") +
+    '">'
+  );
+}
+function avatar(all, dress) {
+  if (unavailable.has(heroBase)) return '<span class="missing">?</span>';
+  let html =
+    '<img class="base" src="' + heroBase + '" draggable="false" alt="">';
+  for (const slot of layers) {
+    const item = all.get(dress[slot]),
+      base = all.get(starterId(slot));
+    const ready = item?.src && !unavailable.has(item.src);
+    // A v1 half-garment is always backed by the uniform.
+    if (
+      (slot === "outfit" &&
+        (!ready || ["top", "bottom"].includes(item.original))) ||
+      (!ready && dress[slot])
+    ) {
+      if (!unavailable.has(base.src)) html += itemArt(base);
+    }
+    if (ready) html += itemArt(item);
+  }
+  return html;
+}
+const roomPos = (item, f) =>
+  "left:" +
+  f.x / 16 +
+  "%;top:" +
+  f.y / 12 +
+  "%;width:" +
+  item.width / 16 +
+  "%;height:" +
+  item.height / 12 +
+  "%;";
+// Rectangles from two matching 1448 x 1086 full-room paintings, expressed in
+// source pixels so details such as the window mouldings don't shift on resize.
+const roomPatches = {
+  desk: [16, 698, 466, 353],
+  sofa: [37, 376, 531, 322],
+  book: [956, 143, 210, 507],
+  bed: [1150, 373, 298, 433],
+};
+const tableCenters = [
+  [146, 852],
+  [279, 847],
+  [408, 838],
+];
+function displayHTML(all, display, editable = false, highlight = "") {
+  const element = (slot, visual, style, cls = "") => {
+    const label = all.get(display[slot]),
+      title = label
+        ? labelOf(label)
+        : jp(slot === "wand" ? "杖置[つえお]き" : furniture[slot][0]);
+    const tag = editable ? "button" : "div";
+    return (
+      "<" +
+      tag +
+      ' class="fixture ' +
+      cls +
+      (slot === highlight ? " focused" : "") +
+      '" style="' +
+      style +
+      '" ' +
+      (editable ? 'data-act="focusSlot:' + slot + '"' : "") +
+      ">" +
+      visual +
+      '<span class="sr">' +
+      title +
+      "</span></" +
+      tag +
+      ">"
+    );
+  };
+  let html = "";
+  for (const [slot, [x, y, w, h]] of Object.entries(roomPatches)) {
+    const it = all.get(display[slot]);
+    if (!it && !editable) continue;
+    const img = it ? '<img alt="" src="' + it.src + '">' : "";
+    html += element(
+      slot,
+      img,
+      "left:" +
+        (100 * x) / 1448 +
+        "%;top:" +
+        (100 * y) / 1086 +
+        "%;width:" +
+        (100 * w) / 1448 +
+        "%;height:" +
+        (100 * h) / 1086 +
+        "%",
+    );
+  }
+  tableSlots.forEach((slot, i) => {
+    const it = all.get(display[slot]);
+    if (!it) return;
+    const w = it.shape === "grimoire" ? 144 : it.shape === "lamp" ? 106 : 108;
+    const h = (w * it.height) / it.width;
+    html += element(
+      slot,
+      itemArt(it),
+      roomPos(
+        { width: w, height: h },
+        { x: tableCenters[i][0] - w / 2, y: tableCenters[i][1] - h },
+      ),
+      "prop",
+    );
+  });
+  const wand = all.get(display.wand);
+  const art = wand?.src
+    ? '<span class="staff">' + itemArt(wand) + "</span>"
+    : "";
+  html += element(
+    "wand",
+    art + '<img src="assets/room/stand.webp" alt="">',
+    roomPos({ width: 160, height: 116 }, { x: 1210, y: 921 }),
+    "stand",
+  );
+  return html;
+}

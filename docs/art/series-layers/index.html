@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>衣装の試着室｜まなびAI</title>
+<style>
+* {box-sizing:border-box}
+:root {font-family:system-ui,"Noto Sans CJK JP",sans-serif;color:#413553;background:#f6f3f9}
+body {margin:0;min-height:100svh;display:grid;place-items:center;padding:12px}
+main {width:min(100%,1090px);display:grid;grid-template-columns:minmax(0,1fr) min(53%,488px);gap:24px;align-items:center}
+figure {position:relative;display:grid;place-items:center;margin:0;height:min(980px,calc(100svh - 26px));
+  background:#fff;box-shadow:0 4px 24px #36153c0c;border:1px solid #e2dbe8;border-radius:22px;overflow:hidden}
+figure.check {background:conic-gradient(#f1edf4 25%,#fff 0 50%,#f1edf4 0 75%,#fff 0) 0 0/24px 24px}
+figure.room {background-position:center;background-size:cover}
+figure canvas {position:absolute;height:97%;width:auto;max-width:161%;object-fit:contain}
+figure.room canvas {height:88%;bottom:4%}
+figcaption {position:absolute;left:12px;top:12px;padding:6px 12px;font-size:13px;border-radius:20px;
+  background:#fffffff0;border:1px solid #ece6ee}
+h1 {font:600 26px/1.5 "Noto Serif CJK JP",serif;letter-spacing:.1em;margin:0 0 8px}
+h1::before {content:"✦";color:#ac761e;margin-right:.38em}
+p {font-size:14px;margin:0 0 22px;line-height:1.65;color:#6a607a}
+#wardrobe {display:grid;grid-template-columns:56px repeat(5,minmax(0,1fr));gap:7px;align-items:center}
+strong {font-size:14px;text-align:center}
+button {font:inherit;color:inherit;cursor:pointer;touch-action:manipulation;position:relative;display:grid;
+  place-items:center;background:white;border:1px solid #ded9e4;border-radius:12px;padding:0;min-width:0}
+button:active {transform:translateY(1px)}
+button:focus-visible {outline:3px solid #b97b17;outline-offset:1px}
+[hidden] {display:none}
+#wardrobe button {color:var(--ink);height:clamp(56px,10svh,86px);font-size:13px;font-weight:700}
+#wardrobe button[data-layer=all] {height:54px;align-content:center;line-height:1.5;margin-bottom:3px;white-space:nowrap}
+button[data-layer=all]::before {content:"✦";font-size:15px}
+#wardrobe button[aria-pressed=true] {border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink);background:var(--tint)}
+#wardrobe button[data-layer=all][aria-pressed=true] {background:var(--ink);color:white}
+button[data-layer]:not([data-layer=all])[aria-pressed=true]::after {content:"✓";background:var(--ink);color:white;
+  position:absolute;top:2px;right:2px;border-radius:50%;font:700 12px/17px sans-serif;width:17px}
+button canvas {position:absolute;width:90%;height:90%;object-fit:contain}
+nav {display:flex;gap:6px;margin-top:20px}
+nav button {height:44px;flex:1;white-space:nowrap;font-weight:600;font-size:14px}
+#off {margin-right:10px}
+nav button[aria-pressed=true] {background:#55476d;color:white;border-color:#55476d}
+@media(max-width:850px),(max-height:600px) {
+ main {gap:10px}
+ #wardrobe {grid-template-columns:45px 1fr 1fr 1fr 1.16fr 1fr;gap:4px}
+ #wardrobe button[data-layer=all],strong {font-size:clamp(10px,1.42vw,13px)}
+ nav button {font-size:12px}
+}
+@media(max-width:700px) and (orientation:portrait) {
+ body {padding:6px}
+ main {grid-template-columns:1fr;max-width:510px;gap:7px}
+ h1,p {display:none}
+ #wardrobe {grid-template-columns:42px 1fr 1fr 1fr 1.16fr 1fr;--cell:clamp(43px,6.8svh,64px)}
+ #wardrobe button,#wardrobe button[data-layer=all] {height:var(--cell);margin:0;border-radius:9px}
+ #wardrobe button[data-layer=all] {font-size:clamp(10px,2.85vw,14px)}
+ strong {font-size:12px}
+ nav {margin-top:6px}
+ nav button {height:40px}
+ figure {height:calc(100svh - clamp(215px,34svh,320px) - 83px)}
+ figcaption {left:5px;top:6px;font-size:11px;padding:3px 5px}
+}
+@media(max-height:570px) and (orientation:landscape),(max-width:700px) and (orientation:landscape) {
+ body {padding:5px}
+ h1,p {display:none}
+ main {grid-template-columns:minmax(0,1fr) min(57%,434px);gap:6px}
+ figure {height:calc(100svh - 12px)}
+ figcaption {position:absolute;clip-path:inset(100%)}
+ #wardrobe button,#wardrobe button[data-layer=all] {height:clamp(38px,14svh,66px);margin:0;border-radius:8px}
+ #wardrobe button[data-layer=all] {font-size:clamp(10px,1.45vw,13px)}
+ nav {margin-top:6px}
+ nav button {height:38px;font-size:11px}
+}
+</style>
+<main>
+  <figure>
+    <canvas width="1024" height="1536" aria-label="試着中の全身絵"></canvas>
+    <figcaption aria-live="polite">読み込み中</figcaption>
+  </figure>
+  <section aria-label="着せ替え">
+    <h1>衣装の試着室</h1>
+    <p>一番上の名前で一式を着替えられます。<br>下の絵で部位を交換し、同じ絵をもう一度押すと外せます。</p>
+    <div id="wardrobe"></div>
+    <nav aria-label="素体と背景">
+      <button id="off">○ 素体</button>
+      <button data-bg="white" aria-pressed="true">□ 白</button>
+      <button data-bg="check" aria-pressed="false">▦ 市松模様</button>
+      <button data-bg="room" aria-pressed="false" hidden>⌂ 部屋</button>
+    </nav>
+  </section>
+</main>
+<script>
+const embedded = {};
+const sets = {
+  neutral: ["無属性", "#64587e", "#eeeaf7"],
+  cute: ["キュート", "#a33159", "#ffeaf1"],
+  cool: ["クール", "#304982", "#e6efff"],
+  natural: ["ナチュラル", "#21644e", "#e0f5ea"],
+  pop: ["ポップ", "#a14b0d", "#fff0ce"]
+};
+const labels = {all:"一式",head:"髪飾り",outfit:"衣装",wrist:"腕飾り",shoes:"足元"};
+const order = ["shoes","outfit","wrist","head"];
+const grid = document.getElementById("wardrobe");
+const figure = document.querySelector("figure");
+const caption = document.querySelector("figcaption");
+const screenCanvas = figure.querySelector("canvas");
+const full = document.createElement("canvas");
+full.width = 1024;
+full.height = 1536;
+const ctx = full.getContext("2d");
+const images = {};
+const worn = {};
+function display() {
+  // 小さい表示でもレースや鎖を滑らかに縮小する。
+  const scale = Math.min(1, devicePixelRatio * screenCanvas.clientHeight / full.height);
+  screenCanvas.width = 2 * Math.round(512 * scale);
+  screenCanvas.height = 3 * Math.round(512 * scale);
+  const surface = screenCanvas.getContext("2d");
+  surface.imageSmoothingQuality = "high";
+  surface.drawImage(full,0,0,screenCanvas.width,screenCanvas.height);
+}
+function load(set, part) {
+  const key = set + "/" + part;
+  const img = new Image();
+  img.src = embedded[key] || (set === "neutral" ? "../neutral-layers" : set) + "/" + part + ".png";
+  images[key] = img;
+  return img.decode();
+}
+function draw() {
+  ctx.clearRect(0,0,1024,1536);
+  ctx.drawImage(images["neutral/base"],0,0);
+  for (const part of order) {
+    if (worn[part]) ctx.drawImage(images[worn[part] + "/" + part],0,0);
+  }
+  display();
+  const complete = order.every(p => worn[p] === worn.head);
+  caption.textContent = complete ? (worn.head ? sets[worn.head][0] : "素体") : "組み合わせ";
+  for (const button of grid.querySelectorAll("button")) {
+    const {set,layer} = button.dataset;
+    const active = layer === "all" ? complete && worn.head === set : worn[layer] === set;
+    button.setAttribute("aria-pressed",String(active));
+  }
+}
+function wear(set) {
+  for (const p of order) worn[p] = set;
+  draw();
+}
+function thumbnail(set,part) {
+  // ボタン内だけを拡大し、合成では全て原寸で重ねる。
+  const frame = {
+    head: {
+      neutral: [546,65,114], cute: [494,12,235], cool: [480,0,198],
+      natural: [452,0,318], pop: [501,0,177]
+    }[set],
+    outfit: [163, set === "cute" ? 258 : 240, 700],
+    wrist: set === "neutral" ? [278,676,80] : [213,613,181],
+    shoes: [272,1050,478]
+  };
+  const [x,y,w] = frame[part];
+  const icon = document.createElement("canvas");
+  icon.width = icon.height = 170;
+  icon.setAttribute("aria-hidden","true");
+  const context = icon.getContext("2d");
+  context.imageSmoothingQuality = "high";
+  context.drawImage(images[set+"/"+part],x,y,w,w,0,0,170,170);
+  return icon;
+}
+async function start() {
+  await Promise.all([load("neutral","base"), ...Object.keys(sets).flatMap(set => order.map(part => load(set,part)))]);
+  for (const [part,title] of Object.entries(labels)) {
+    const label = document.createElement("strong");
+    label.textContent = title;
+    grid.append(label);
+    for (const [set,[name,ink,tint]] of Object.entries(sets)) {
+      const button = document.createElement("button");
+      button.dataset.layer = part;
+      button.dataset.set = set;
+      button.style.setProperty("--ink",ink);
+      button.style.setProperty("--tint",tint);
+      button.setAttribute("aria-label",name + "の" + title);
+      if (part === "all") button.textContent = name;
+      else button.append(thumbnail(set,part));
+      button.onclick = () => {
+        if (part === "all") return wear(set);
+        worn[part] = worn[part] === set ? null : set;
+        draw();
+      };
+      grid.append(button);
+    }
+  }
+  document.getElementById("off").onclick = () => wear(null);
+  const backgrounds = document.querySelectorAll("[data-bg]");
+  if (embedded.room) document.querySelector("[data-bg=room]").hidden = false;
+  for (const button of backgrounds) {
+    button.onclick = () => {
+      figure.className = button.dataset.bg;
+      figure.style.backgroundImage = figure.className === "room" ? "url(" + embedded.room + ")" : "";
+      for (const b of backgrounds) b.setAttribute("aria-pressed",String(b === button));
+    };
+  }
+  wear("cute");
+  new ResizeObserver(display).observe(screenCanvas);
+}
+start().catch(() => { caption.textContent = "画像を読み込めません。フォルダーの配置をご確認ください。"; });
+</script>
+</html>

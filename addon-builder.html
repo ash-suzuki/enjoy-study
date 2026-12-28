@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover"
+    />
+    <title>アドオン工房 | まなびAI</title>
+    <link rel="icon" href="assets/icon.png" />
+    <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="room.css" />
+    <script defer src="vendor/js-yaml.min.js"></script>
+    <script defer src="vendor/sha256.min.js"></script>
+    <script defer src="reading.js"></script>
+    <script defer src="room-assets.js"></script>
+    <script defer src="catalog.js"></script>
+    <script defer src="dressing.js"></script>
+    <script defer src="addons.js"></script>
+    <script defer src="builder.js"></script>
+  </head>
+  <body>
+    <main class="workshop">
+      <h1>
+        <a href="index.html">まなびAI</a>　アドオン<ruby
+          >工房<rt>こうぼう</rt></ruby
+        >
+      </h1>
+      <div class="atelier">
+        <section class="panel">
+          <h2 data-text="① 設定[せってい]を 入力[にゅうりょく]"></h2>
+          <label
+            >YAML <input type="file" id="source" accept=".yaml,.yml,.txt"
+          /></label>
+          <div class="filters">
+            <select id="example" aria-label="ひながた"></select
+            ><button
+              id="insert"
+              data-text="＋ 見本[みほん]を 入[い]れる"
+            ></button>
+          </div>
+          <textarea id="yaml" spellcheck="false" aria-label="YAML"></textarea>
+          <h2 data-text="② 画像[がぞう]を まとめて 選択[せんたく]"></h2>
+          <p
+            data-text="背景[はいけい]が 透明[とうめい]な PNG か WebP を 使[つか]ってね。服[ふく]は 1024 × 1536 で 作[つく]ろう。"
+          ></p>
+          <input
+            id="pictures"
+            type="file"
+            accept="image/png,image/webp"
+            multiple
+          />
+          <p>
+            <a href="hero-v2.json" download>hero-v2</a> ／
+            <a
+              href="assets/room/hero.webp"
+              download
+              data-text="主人公[しゅじんこう]"
+            ></a>
+            ／ <a href="room-v1.json" download>room-v1</a>
+          </p>
+          <button
+            id="check"
+            class="primary wide"
+            data-text="✓ 検査[けんさ]して プレビュー"
+          ></button>
+          <p role="status" id="feedback"></p>
+        </section>
+        <section class="panel place">
+          <h2 data-text="③ 組[く]み合[あ]わせを 確認[かくにん]"></h2>
+          <div id="preview" class="frame"></div>
+          <div class="filters">
+            <label
+              ><span data-text="試着[しちゃく]する 服[ふく]"></span>
+              <select id="style"></select
+            ></label>
+            <label
+              ><input type="checkbox" id="closeUp" checked />
+              <span data-text="拡大[かくだい]"></span
+            ></label>
+          </div>
+          <div id="position" hidden>
+            <label data-text="横[よこ]" for="px"></label
+            ><input type="range" id="px" min="0" max="1600" value="130" /><label
+              data-text="縦[たて]"
+              for="py"
+            ></label
+            ><input type="range" id="py" min="0" max="1200" value="730" />
+          </div>
+          <div id="products" class="goods"></div>
+          <p
+            data-text="品物[しなもの]を 選[えら]んで、黒[くろ]い 服[ふく]が 隠[かく]れるか、重[かさ]ねたときに ずれが ないかを 確認[かくにん]してね。"
+          ></p>
+          <button
+            id="write"
+            class="primary wide"
+            data-text="↓ アドオンを 保存[ほぞん]"
+            disabled
+          ></button>
+        </section>
+      </div>
+    </main>
+  </body>
+</html>

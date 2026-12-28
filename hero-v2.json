@@ -1,0 +1,17 @@
+{
+  "template_id": "hero-v2",
+  "base": "assets/room/hero.webp",
+  "canvas": [1024, 1536],
+  "origin": [0, 0],
+  "layers": ["shoes", "outfit", "wrist", "head"],
+  "required_slots": ["outfit"],
+  "default_series": "neutral",
+  "guides": {
+    "head_accessory": [599, 110],
+    "shoulders": [[395, 318], [635, 318]],
+    "waist": [514, 545],
+    "wrist": [314, 711],
+    "knees": [[449, 1020], [571, 1020]],
+    "soles": [[428, 1520], [594, 1520]]
+  }
+}

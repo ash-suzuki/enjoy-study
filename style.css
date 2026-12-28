@@ -44,7 +44,7 @@ select {
 }
 button,
 .glass,
-.coins {
+.jewels {
   border: 1px solid #d7ceee;
   border-radius: 18px;
   min-height: 48px;
@@ -170,7 +170,7 @@ label .sym {
   flex-shrink: 0;
 }
 .glass,
-.coins {
+.jewels {
   border-radius: 40px;
   border: 2px solid white;
   background: #fffffff2;
@@ -182,54 +182,53 @@ label .sym {
   min-width: 0;
   line-height: 1.25;
 }
-.coins .value {
+.jewels .value {
   font-size: 1.08em;
   color: #543b88;
 }
-.coins {
+.jewels {
   max-width: 55vw;
   gap: clamp(10px, 2.2vw, 36px);
   cursor: default;
   flex-wrap: wrap;
 }
-.coins span,
+.jewels span,
 .correct > span:not(.jp) {
   display: inline-flex;
   align-items: center;
   gap: 6px;
 }
-.coin {
-  display: inline-grid;
-  place-items: center;
-  font: normal 16px/1 sans-serif;
-  width: 25px;
-  height: 25px;
-  border: 2px solid #fff3b1;
-  outline: 1px solid #cb9039;
-  box-shadow:
-    inset 0 1px 3px #63367399,
-    0 2px 1px #b97d36;
-  border-radius: 100%;
-  color: #fffac1;
-  background: linear-gradient(145deg, #ffffff66, transparent 55%), var(--tone);
-  text-shadow: 0 1px #ad6649;
+.jewel {
+  display: inline-block;
+  width: 30px;
+  height: 30px;
+  flex: none;
+  vertical-align: middle;
+  filter: drop-shadow(0 1px 1px #58301a38);
 }
-.c0,
+.jewels small {
+  font-size: clamp(10px, 2.9vw, 15px);
+  line-height: 1.15;
+  letter-spacing: -0.025em;
+  white-space: nowrap;
+  color: #553c6e;
+}
+.correct .jewel {
+  width: 1.48em;
+  height: 1.48em;
+}
 .m0 {
   --tone: #ed558e;
   --tint: #ffedf6;
 }
-.c1,
 .m1 {
   --tone: #4399e0;
   --tint: #ecf8ff;
 }
-.c2,
 .m2 {
   --tone: #27ad87;
   --tint: #ebfff6;
 }
-.c3,
 .m3 {
   --tone: #f29b30;
   --tint: #fff7de;
@@ -635,7 +634,7 @@ dialog p {
 .get:after {
   transform: scaleX(-1);
 }
-.coins.earned {
+.jewels.earned {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   max-width: none;
@@ -647,13 +646,12 @@ dialog p {
 }
 .earned > span {
   flex-direction: column;
-  gap: 10px;
+  gap: 5px;
 }
-.earned .coin {
-  width: 1.6em;
-  height: 1.6em;
-  font-size: clamp(20px, 5.5vw, 30px);
-  border-width: 3px;
+.earned .jewel {
+  width: clamp(42px, 12vw, 68px);
+  height: auto;
+  filter: drop-shadow(0 3px 2px #9a573a42);
 }
 .earned .value {
   font-size: clamp(17px, 5vw, 34px);
@@ -906,7 +904,7 @@ hr {
     gap: 6px;
   }
   .home header .glass,
-  .home header .coins {
+  .home header .jewels {
     min-height: 42px;
     padding-block: 4px;
   }
@@ -962,7 +960,7 @@ hr {
   .name {
     max-width: 100%;
   }
-  header .coins {
+  header .jewels {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
     max-width: 100%;
@@ -971,11 +969,11 @@ hr {
     gap: 2px;
     font-size: clamp(12px, 3.5vw, 15px);
   }
-  header .coins span {
+  header .jewels span {
     flex-direction: column;
     gap: 3px;
   }
-  header .coins .long {
+  header .jewels .long {
     font-size: 0.85em;
   }
   .grades button {
@@ -991,12 +989,11 @@ hr {
   .pad .sym {
     height: 14px;
   }
-  .coin {
-    font-size: 12px;
-    width: 19px;
-    height: 19px;
+  .jewel {
+    width: 24px;
+    height: 24px;
   }
-  .coins span {
+  .jewels span {
     gap: 4px;
   }
 
@@ -1193,10 +1190,9 @@ button.primary:disabled {
     font-size: 20px;
   }
 
-  header .coin {
-    width: 16px;
-    height: 16px;
-    font-size: 10px;
+  header .jewel {
+    width: 21px;
+    height: 21px;
   }
 }
 dialog fieldset {
