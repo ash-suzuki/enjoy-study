@@ -302,22 +302,8 @@ function catalog(player, all = coreCatalog()) {
 const owns = (u, it) =>
   !!it &&
   (it.source === "starter" || it.legacy === true || u.owned.includes(it.id));
-function autoPay(item, balances) {
-  const payment = zeros(),
-    order = [
-      item.i,
-      ...range(4)
-        .filter((i) => i !== item.i)
-        .sort((a, b) => balances[b] - balances[a] || a - b),
-    ];
-  let left = priceOf(item);
-  for (const i of order) {
-    const weight = i === item.i ? 2 : 1;
-    payment[i] = Math.min(balances[i], left / weight);
-    left -= payment[i] * weight;
-  }
-  return payment;
-}
+const jewelPrice = (item, i) => priceOf(item) / (i === item.i ? 2 : 1);
+// Older receipts may combine several kinds of jewels.
 const due = (item, values, price = priceOf(item)) =>
   price - values.reduce((s, n, i) => s + n * (i === item.i ? 2 : 1), 0);
 function canPay(item, values, balances, price) {
@@ -330,9 +316,17 @@ function canPay(item, values, balances, price) {
     due(item, values, price) === 0
   );
 }
-function buy(u, item, pay, ticket) {
+function buy(u, item, jewelIndex, ticket) {
   if (
     !item ||
+    !Number.isInteger(jewelIndex) ||
+    jewelIndex < 0 ||
+    jewelIndex >= 4
+  )
+    return false;
+  const pay = zeros();
+  pay[jewelIndex] = jewelPrice(item, jewelIndex);
+  if (
     item.disabled ||
     !["shop", "addon"].includes(item.source) ||
     owns(u, item) ||

@@ -48,7 +48,7 @@ function setup() {
   };
   $("export").onclick = () => {
     const svg =
-      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1536" width="1024" height="1536"><title>まなびAI　衣装の作画ガイド</title>' +
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1536" width="1024" height="1536"><title>AIと学ぼう　衣装の作画ガイド</title>' +
       data
         .map((d) =>
           d.x

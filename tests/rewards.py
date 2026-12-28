@@ -87,6 +87,37 @@ with sync_playwright() as pw:
     page.locator("summary").first.tap()
     assert page.locator(".prize").first.locator(".jewel").count() == 4
     assert "個" in page.locator(".prize").first.inner_text()
+    # All seven marks reflect the current total, including the last completed goal.
+    assert page.evaluate("""()=>[...document.querySelectorAll('.awards details')].every((group,i)=>{
+        const total=p.stats[i], goals=group.querySelectorAll('.goal');
+        const done=marks.filter(n=>n<=total).length;
+        return goals.length===marks.length &&
+          group.querySelectorAll('.award-stamps svg').length===done &&
+          group.querySelectorAll('.next-goal').length===Number(done<marks.length) &&
+          [...goals].every((el,j)=>{
+              const bar=el.querySelector("progress");
+              if(j<done) return el.classList.contains('achieved') && !bar &&
+                el.querySelector('.goal-label').textContent.includes('達成');
+              return el.classList.contains(j===done?'next-goal':'future') &&
+                bar.value===total && bar.max===marks[j] &&
+                +el.querySelector('.goal-progress .value').textContent===marks[j]-total;
+          });
+    })""")
+    assert page.locator('.achieved').count()>0
+    page.evaluate("document.querySelectorAll('.awards details').forEach(e=>e.open=true)")
+    for width in [320,390,768,1280]:
+        page.set_viewport_size({"width":width,"height":800})
+        assert page.evaluate("""()=>document.documentElement.scrollWidth===innerWidth &&
+          [...document.querySelectorAll('.goal,.goal-title,.goal-prize,.award-stamps,summary')]
+          .every(el=>el.scrollWidth<=el.clientWidth+1)"""),width
+    assert page.evaluate("""()=>{
+      const old=p.stats[0];
+      p.stats[0]=1000;
+      awards();
+      p.stats[0]=old;
+      return document.querySelectorAll('.awards details:first-of-type .achieved').length===7 &&
+             !document.querySelector('.awards details:first-of-type progress');
+    }""")
     click("home")
     click("settings")
     page.uncheck("#sound")

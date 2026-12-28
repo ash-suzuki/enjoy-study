@@ -25,6 +25,22 @@ with sync_playwright() as pw:
         page.wait_for_function("!busy")
         assert not errors, errors
 
+    def pay(i=0):
+        click("payWith:"+str(i))
+        click("buy")
+
+    def check_tabs(labels):
+        assert not page.locator('.wardrobe select').count()
+        assert page.locator('[role="tab"]').evaluate_all("""els=>els.map(el=>{
+            const copy=el.cloneNode(true);
+            copy.querySelectorAll("rt,.sr").forEach(e=>e.remove());
+            return copy.textContent;
+        })""")==labels
+        assert page.locator('[role="tab"][aria-selected="true"]').count()==1
+        assert page.evaluate("""()=>[...document.querySelectorAll('[role="tab"]')].every(el=>
+            el.clientWidth>=40 && el.clientHeight>=40 &&
+            el.scrollWidth<=el.clientWidth+1 && el.scrollHeight<=el.clientHeight+1)""")
+
     def download(name):
         with page.expect_download() as pending:
             click(name)
@@ -114,7 +130,7 @@ with sync_playwright() as pw:
     assert page.locator(".room-dock img").count() == 3 and not page.locator(".wardrobe").count()
     assert page.evaluate("""async () => {
         await Promise.all([...document.querySelectorAll('.room-dock img')].map(img=>img.decode()));
-        const all=cardsFor("shop","all",-1);
+        const all=cardsFor("shop","all");
         return all.every(it=>!it.width || ["wand","table","desk","sofa"].includes(it.surface))
           && [...studio.all.values()].every(it=>it.source!=="award"||!it.width||allowedAt(it,onTable(it)?"left":it.surface))
           && all.filter((it,i)=>i%4===0).map(it=>priceOf(it)/2).join(",")==="64,128,256,512,384,32,96,160,768,1280";
@@ -165,11 +181,7 @@ with sync_playwright() as pw:
     click("rt:dress")
     parts=["wrist","head","shoes","outfit"]
     assert page.locator('[role="tab"]').evaluate_all("els=>els.map(e=>e.dataset.act)") == ["part:"+part for part in parts]
-    assert page.locator('[role="tab"]').evaluate_all("""els=>els.map(el=>{
-        const copy=el.cloneNode(true);
-        copy.querySelectorAll("rt,.sr").forEach(e=>e.remove());
-        return copy.textContent;
-    })""")==["腕飾り","髪飾り","靴","服"]
+    check_tabs(["腕飾り","髪飾り","靴","服"])
     assert not page.locator('#themes,#kinds,[data-act^="starter:"]').count()
     for width,height in [(320,568),(768,1024),(844,390),(1366,768),(390,844)]:
         page.set_viewport_size({"width":width,"height":height})
@@ -193,14 +205,27 @@ with sync_playwright() as pw:
     assert not page.locator(".wardrobe").count()
     click("rt:furnish")
     assert not act("focusSlot:book").count() and not act("focusSlot:bed").count()
+    check_tabs(["すべて","杖","小物","テーブル","ソファ"])
     click("quickShop:wand")
-    assert page.input_value("#kinds")=="wand"
-    click("rt:shop")
+    assert page.evaluate("studio.kind==='items' && studio.all.get(studio.chosen).surface==='wand'")
+    check_tabs(["腕飾り","髪飾り","靴","服","アイテム"])
+    assert page.locator('.goods button').count()==24
+    act("part:items").focus()
+    page.keyboard.press("Home")
+    page.wait_for_function("!busy")
+    assert page.evaluate("studio.kind==='wrist'")
+    for part in parts:
+        click("part:"+part)
+        assert page.locator('.goods button').count()==4
+        assert page.evaluate("()=>[...document.querySelectorAll('.goods button')].every(b=>studio.all.get(b.dataset.act.slice(11)).kind===studio.kind)")
+    click("part:head")
     assert page.evaluate("""() => [...document.querySelectorAll(".goods button")].every(
            b=>b.scrollWidth<=b.clientWidth+1&&b.scrollHeight<=b.clientHeight+1)""")
     click("selectItem:core/shop-head-0/cute")
     click("checkout")
     assert act("buy").is_disabled()
+    assert page.locator('.pay button:disabled').count()==4
+    assert not page.locator('.pay input').count()
     click("close")
     click("rt:dress")
     for i,(part,theme) in enumerate(zip(parts,["cool","cute","natural","pop"])):
@@ -280,32 +305,47 @@ with sync_playwright() as pw:
     click("part:head")
     assert act("selectItem:0-0-0-0").is_visible()
     click("rt:shop")
+    click("part:head")
     before = page.evaluate("p.coins")
     click("selectItem:core/shop-head-0/cute")
     click("checkout")
-    assert page.locator(".pay input").first.input_value() == "128"
-    assert page.locator(".pay label span").all_text_contents() == ["ルビー","サファイア","エメラルド","トパーズ"]
-    assert "個" in page.locator("#needed").inner_text()
+    assert act("buy").is_disabled()
+    assert page.locator(".pay .value").all_text_contents()==["128","256","256","256"]
+    assert page.locator(".pay img").evaluate_all("imgs=>imgs.map(img=>img.alt)") == ["ルビー","サファイア","エメラルド","トパーズ"]
     assert page.evaluate("Promise.all([...document.querySelectorAll('.pay img')].map(i=>i.decode())).then(()=>true)")
-    for amount in ["-1", "0.5", "129", "104"]:
-        page.locator(".pay input").first.fill(amount)
-        assert act("buy").is_disabled()
-    page.locator(".pay input").nth(1).fill("48")
-    click("buy")
-    assert page.evaluate("p.receipts[0].pay") == [104,48,0,0]
-    assert page.evaluate("p.coins[0]") == before[0]-104
+    assert act("payWith:3").is_disabled()==(before[3]<256)
+    click("payWith:0")
+    assert act("buy").is_enabled() and act("payWith:0").get_attribute("aria-pressed")=="true"
+    click("close")
+    assert page.evaluate("p.coins")==before
+    click("checkout")
+    assert act("buy").is_disabled()
+    assert page.evaluate("""()=>{
+        const u=profile("支払い"),it=order.item;
+        u.coins=[104,48,0,0];
+        if ([null,-1,4,[104,48,0,0],0,1].some(i=>buy(u,it,i,"test"))) return false;
+        u.coins=[0,256,0,0];
+        if(!buy(u,it,1,"test")||u.coins.some(Boolean)||buy(u,it,1,"test"))return false;
+        u.receipts[0].pay=[104,48,0,0];
+        validateInventory(u);
+        return true;
+    }""")
+    pay()
+    assert page.evaluate("p.receipts[0].pay") == [128,0,0,0]
+    assert page.evaluate("p.coins") == [before[0]-128,*before[1:]]
     assert not act("checkout").count()
     click("ledger")
     assert "ジュエル" in page.locator("dialog h2").inner_text()
     assert page.locator("dialog .jewels").first.locator("b").all_text_contents() == list(map(str, before))
     click("close")
-    page.select_option("#kinds","table")
+    click("part:items")
     click("selectItem:core/shop-lamp/cute")
     click("checkout")
-    click("buy")
+    pay()
     click("useItem")
     assert not act("put").count()
-    for where in ["left","center","right"]:
+    assert page.evaluate("studio.kind==='table' && p.display.left==='core/shop-lamp/cute'")
+    for where in ["center","right"]:
         click("mount:"+where)
     assert page.evaluate("placedCount(p,p.display.left)===3")
     click("unmount:center")
@@ -321,23 +361,32 @@ with sync_playwright() as pw:
     click("part:wrist")
     for i in range(3):
         click("checkout")
-        click("buy")
+        pay()
     click("wear")
     assert page.evaluate("p.dress.wrist===starterId('wrist',1) && p.dress.outfit===starterId('outfit',0)")
     for category,item,slot in [
         ("wand","wand-0/cool","wand"),
         ("table","grimoire/cute","center"),
-        ("fixed","desk/natural","desk"),
+        ("desk","desk/natural","desk"),
     ]:
         click("rt:shop")
-        page.select_option("#kinds",category)
+        click("part:items")
         click("selectItem:core/shop-"+item)
         click("checkout")
-        click("buy")
+        pay()
         click("useItem")
-        click("mount:"+slot)
+        assert page.evaluate("studio.kind")==category
         assert page.evaluate("slot=>p.display[slot]",slot)=="core/shop-"+item
     assert page.locator(".stage .staff img").count()==1
+    assert not page.locator('.tabletop').count()
+    assert not act("selectItem:core/shop-grimoire/cute").count()
+    click("part:table")
+    assert not act("selectItem:core/shop-desk/natural").count()
+    click("selectItem:core/shop-grimoire/cute")
+    assert page.locator('.tabletop button').count()==3
+    assert not act("unmount:desk").count()
+    click("part:desk")
+    click("selectItem:core/shop-desk/natural")
     assert page.evaluate("""() => {
        const all=catalog(p);
        for(const theme of series){
@@ -367,12 +416,28 @@ with sync_playwright() as pw:
     click("mount:left")
     click("mount:right")
     assert page.evaluate("placedCount(p,p.display.center)===3")
+    # The shop previews and places the same replacement even on a full table.
+    click("rt:shop")
+    click("part:items")
+    click("selectItem:core/shop-lamp/cute")
+    assert "交換" in act("useItem").inner_text()
+    assert page.evaluate("p.display.center==='core/shop-grimoire/cute'")
+    click("useItem")
+    assert page.evaluate("p.display.center==='core/shop-lamp/cute' && placedCount(p,p.display.left)===2")
+    click("rt:shop")
+    click("part:items")
+    click("selectItem:core/shop-lamp/cute")
+    click("useItem")
+    assert page.evaluate("placedCount(p,p.display.center)===1")
+    click("unmount:center")
+    click("selectItem:core/shop-grimoire/cute")
+    click("mount:center")
     click("unmount:right")
     click("unmount:left")
     page.reload()
     page.wait_for_selector(".launch")
     assert page.evaluate("p.display.desk && p.display.wand && p.display.center && p.receipts.length===8")
-    print("Sets, old saves, prize IDs, mixed payment, placement, wand, tabletop and reload OK")
+    print("Sets, old saves, prize IDs, single-jewel payments, placement, wand, tabletop and reload OK")
 
     click("settings")
     click("packList")
@@ -385,22 +450,23 @@ with sync_playwright() as pw:
     click("close")
     click("room")
     click("rt:shop")
-    page.select_option("#kinds","outfit")
+    click("part:outfit")
     click("selectItem:sample/sample-outfit/cute")
     click("checkout")
-    click("buy")
+    pay()
     click("useItem")
     assert act("part:outfit").get_attribute("aria-selected")=="true"
     assert act("selectItem:sample/sample-outfit/cute").get_attribute("aria-pressed")=="true"
     click("wear")
     assert page.evaluate("p.dress.outfit==='sample/sample-outfit/cute'")
     click("rt:shop")
-    page.select_option("#kinds","free")
+    click("part:items")
     click("selectItem:sample/sample-medium/cute")
     click("checkout")
-    click("buy")
+    pay()
     click("useItem")
-    click("put")
+    assert page.evaluate("p.decor.length===1 && !p.decor[0].stored && studio.kind==='free'")
+    check_tabs(["すべて","杖","小物","テーブル","ソファ","床と壁"])
     click("depth")
     assert page.evaluate("p.decor[0].front")
     page.keyboard.press("ArrowRight")

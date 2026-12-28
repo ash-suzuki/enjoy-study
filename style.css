@@ -64,6 +64,17 @@ button,
   touch-action: manipulation;
   max-width: 100%;
 }
+/* Klee One's heaviest local face is SemiBold. Reinforce the strokes
+   of button labels without thickening small readings or numerals. */
+button {
+  font-weight: 800;
+  -webkit-text-stroke-width: 0.027em;
+}
+button rt,
+button .value,
+button small {
+  -webkit-text-stroke-width: 0;
+}
 button:focus-visible,
 summary:focus-visible {
   outline: 3px solid #8941bc;
@@ -720,10 +731,229 @@ dialog p {
 .prize {
   gap: 6px;
 }
-.awards summary .value:last-child {
-  float: right;
+.awards .list {
+  container-type: inline-size;
 }
-.awards details p,
+.awards details {
+  padding: 5px 0;
+}
+.awards summary {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 14px 1fr auto;
+  gap: 6px 10px;
+  font-weight: 800;
+}
+.awards summary::-webkit-details-marker {
+  display: none;
+}
+.awards summary::before {
+  content: "";
+  border: solid #8153b2;
+  border-width: 0 3px 3px 0;
+  width: 7px;
+  height: 7px;
+  transform: rotate(-45deg);
+}
+.awards details[open] summary::before {
+  transform: rotate(45deg);
+}
+.award-name,
+.award-stamps,
+.goal-title,
+.goal-label,
+.goal-progress,
+.goal-prize {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.award-name {
+  justify-content: space-between;
+}
+.award-stamps {
+  justify-content: space-between;
+  gap: 5px;
+  margin-left: 20px;
+}
+.award-stamps > span {
+  display: grid;
+  place-items: center;
+  color: #7b400a;
+  border: 1px solid #e1af54;
+  background: linear-gradient(#fff5bc, #ffd26d);
+  border-radius: 50%;
+  width: 20px;
+  height: 20px;
+}
+.award-stamps .sym {
+  width: 14px;
+  height: 14px;
+  stroke-width: 3;
+}
+.award-stamps > span:empty {
+  border: 1px dashed #ab98bf;
+  background: #f9f6ff;
+}
+.goals {
+  padding: 0;
+  margin: 3px 0 16px;
+  display: grid;
+  gap: 12px;
+  list-style: none;
+}
+.goal {
+  padding: 12px 14px;
+  border: 2px dashed #c9bddc;
+  border-radius: 18px;
+  background: #fbfaff;
+  color: #5b506f;
+}
+.goal-title {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.goal-title > span:last-child {
+  margin-left: auto;
+}
+.goal-label {
+  gap: 4px;
+  border-radius: 18px;
+  background: #eee7f6;
+  padding: 3px 12px;
+  font-size: 0.92em;
+  white-space: nowrap;
+}
+.goal-label .sym {
+  width: 19px;
+  height: 19px;
+}
+.goal-progress {
+  margin: 5px 0;
+  gap: 16px;
+  white-space: nowrap;
+}
+.goal progress {
+  width: 0;
+  flex: 1;
+  appearance: none;
+  height: 9px;
+  border: 0;
+  border-radius: 8px;
+  overflow: hidden;
+  background: #eae3f3;
+  --fill: #a68bc4;
+}
+.goal progress::-webkit-progress-bar {
+  background: transparent;
+}
+.goal progress::-webkit-progress-value {
+  background: var(--fill);
+  border-radius: 8px;
+}
+.goal progress::-moz-progress-bar {
+  background: var(--fill);
+  border-radius: 8px;
+}
+.goal-prize {
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 3px 12px;
+  margin-top: 8px;
+}
+.goal-prize .prize-art {
+  flex-basis: 100%;
+  margin-bottom: 0;
+}
+.goal.next-goal {
+  color: #4d287d;
+  border: 2px solid #9161ce;
+  background: linear-gradient(140deg, #fdf9ff, #ede7ff);
+  box-shadow: 0 3px 8px #7d4ac41c;
+}
+.next-goal .goal-label {
+  color: white;
+  background: #7542af;
+}
+.next-goal progress {
+  background: #dfd4f1;
+  --fill: linear-gradient(90deg, #7040b0, #b36be4);
+  height: 12px;
+}
+.goal.achieved {
+  border: 2px solid #dfb155;
+  background: linear-gradient(120deg, #ffedb6, #fffdf4 47%, #fff2cd);
+  box-shadow: inset 0 0 0 3px #fffcf1;
+  color: #74400c;
+}
+.achieved .goal-label {
+  background: linear-gradient(#ffda6a, #ffbf43);
+  color: #603107;
+  box-shadow:
+    inset 0 0 0 1px #da9b27,
+    0 2px 0 #cc9039;
+}
+.achieved .goal-label .sym {
+  border-radius: 50%;
+  padding: 3px;
+  stroke-width: 3;
+  color: white;
+  background: #8b4a12;
+}
+.achieved .value {
+  color: #964306;
+}
+.achieved .goal-prize {
+  border-top: 1px solid #e0ae564f;
+  padding-top: 8px;
+}
+@container (max-width:470px) {
+  .awards summary {
+    grid-template-columns: 12px 1fr;
+    padding: 6px 0;
+    gap: 4px 8px;
+  }
+  .award-stamps {
+    grid-column: 2;
+    margin: 0;
+  }
+  .award-stamps > span {
+    width: 17px;
+    height: 17px;
+  }
+  .award-stamps .sym {
+    width: 12px;
+    height: 12px;
+  }
+  .goal {
+    font-size: 15px;
+    padding: 9px;
+  }
+  .goal-title {
+    gap: 3px;
+  }
+  .goal-label {
+    font-size: 13px;
+    padding: 4px 8px;
+  }
+  .goal .jewel {
+    width: 26px;
+    height: 26px;
+  }
+}
+@container (max-width:290px) {
+  .goal-title {
+    font-size: 14px;
+  }
+  .goal-label {
+    font-size: 12px;
+    padding-inline: 6px;
+  }
+  .goal-label .sym {
+    width: 16px;
+    height: 16px;
+  }
+}
 .bonus p {
   border-radius: 16px;
   background: #f6f0ff;

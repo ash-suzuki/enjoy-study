@@ -46,6 +46,7 @@ const paths = {
   edit: "M4 16L16 4Q18 2 20 4T20 8L8 20L3 21ZM14 6L18 10",
   close: "M5 5L19 19M5 19L19 5",
   check: "M3 12L9 18L21 5",
+  flag: "M5 22V4Q9 1 14 4T21 4V15Q18 17 13 15T5 15",
   download: "M12 3V15M7 10L12 15L17 10M3 16V21H21V16",
   upload: "M12 15V3M7 8L12 3L17 8M3 16V21H21V16",
   undo: "M9 4L3 10L9 16M3 10H14Q21 10 21 16V19",
@@ -244,7 +245,7 @@ function download(personal = false) {
   const label = personal
     ? "player-" + p.name.replace(/[^\p{L}\p{N}_-]/gu, "_")
     : "all";
-  link.download = "manabi-ai-" + label + "-" + Date.now() + ".json";
+  link.download = "AIと学ぼう-" + label + "-" + Date.now() + ".json";
   link.click();
   noteBackup(personal);
   setTimeout(() => URL.revokeObjectURL(link.href), 5000);
@@ -259,7 +260,7 @@ function home() {
       btn("settings", jp("設定[せってい]"), "glass") +
       "</header>" +
       '<div class="landing"><h1 class="brand">' +
-      '<img src="assets/manabi-ai.webp" width="1120" height="407" alt="まなびAI"></h1>' +
+      '<img src="assets/title.webp" width="2220" height="705" alt="AIと学ぼう"></h1>' +
       '<section class="panel start"><h2>' +
       jp("学年[がくねん]") +
       '</h2><div class="grid grades">' +
@@ -1080,7 +1081,7 @@ function materialInfo(row) {
     jp("教材[きょうざい] ") +
     (row.edition ? esc(row.edition) : jp("旧版[きゅうはん]")) +
     "<br>" +
-    jp("出典[しゅってん]　まなびAI ") +
+    jp("出典[しゅってん]　AIと学[まな]ぼう ") +
     esc(row.material || materialSource(q)) +
     " / " +
     esc(q.id) +
@@ -1088,12 +1089,34 @@ function materialInfo(row) {
     "</p>"
   );
 }
+function historySelect(id, values, current, title) {
+  return (
+    '<select id="' +
+    id +
+    '" aria-label="' +
+    title +
+    '">' +
+    values
+      .map(
+        ([v, name]) =>
+          '<option value="' +
+          v +
+          '" ' +
+          (String(v) === String(current) ? "selected" : "") +
+          ">" +
+          esc(name) +
+          "</option>",
+      )
+      .join("") +
+    "</select>"
+  );
+}
 let includedRows, lastFilters;
 function history(restore = false) {
   r = null;
   if (!restore) lastFilters = null;
   const filter = (id, title, items) =>
-    roomSelect(
+    historySelect(
       id,
       [["", title], ...items.map((v, i) => [i, v])],
       lastFilters?.[id] ?? "",
@@ -1233,20 +1256,68 @@ function awardText(name) {
     name = name.replace(kana, marked);
   return jp(name).replace(/\d+/g, number);
 }
-function badge(i, j) {
+function rewardHTML(i, j) {
   const { amount, item } = prize(i, j);
   return (
-    awardText(axes[i]) +
-    " × " +
-    number(marks[j]) +
-    '<br><span class="prize">' +
+    '<span class="prize">' +
     range(4).map(jewel).join("") +
     " × " +
     number(amount) +
     jp("個[こ]") +
     "</span> " +
-    (item ? "＋ " + awardText(item) + prizeArt(i, j) : "")
+    (item
+      ? '<span class="reward-item">＋ ' +
+        awardText(item) +
+        "</span>" +
+        prizeArt(i, j)
+      : "")
   );
+}
+function badge(i, j) {
+  return (
+    awardText(axes[i]) + " × " + number(marks[j]) + "<br>" + rewardHTML(i, j)
+  );
+}
+function goalCard(i, j, completed) {
+  const total = p.stats[i],
+    target = marks[j];
+  const done = j < completed,
+    next = j === completed;
+  const state = done ? "achieved" : next ? "next-goal" : "future";
+  const label = done
+    ? "達成[たっせい]！"
+    : next
+      ? "次[つぎ]の 目標[もくひょう]"
+      : "目標[もくひょう]";
+  const progress = done
+    ? ""
+    : `<div class="goal-progress">
+    <progress value="${total}" max="${target}" aria-label="目標までの進み具合"></progress>
+    <span>あと ${number(target - total)}</span></div>`;
+  return `<li class="goal ${state}">
+    <div class="goal-title">
+      <span class="goal-label">${sym(done ? "check" : "flag")}${jp(label)}</span>
+      <span>${awardText(axes[i])} × ${number(target)}</span>
+    </div>
+    ${progress}
+    <div class="goal-prize">${rewardHTML(i, j)}</div>
+  </li>`;
+}
+function awardGroup(name, i) {
+  const completed = marks.filter((n) => p.stats[i] >= n).length;
+  const stamps = marks
+    .map((_, j) =>
+      j < completed ? "<span>" + sym("check") + "</span>" : "<span></span>",
+    )
+    .join("");
+  return `<details>
+    <summary>
+      <span class="award-name">${awardText(name)}${number(p.stats[i])}</span>
+      <span class="award-stamps" aria-hidden="true">${stamps}</span>
+      <span class="sr">${marks.length}個の目標のうち${completed}個を達成</span>
+    </summary>
+    <ol class="goals">${marks.map((_, j) => goalCard(i, j, completed)).join("")}</ol>
+  </details>`;
 }
 function awards() {
   page(
@@ -1257,29 +1328,7 @@ function awards() {
       number(10 - p.run) +
       jp(" 問[もん]") +
       "</p>" +
-      axes
-        .map(
-          (name, i) =>
-            "<details><summary>" +
-            awardText(name) +
-            "　" +
-            number(p.stats[i]) +
-            "</summary>" +
-            marks
-              .map(
-                (n, j) =>
-                  "<p>" +
-                  (p.stats[i] >= n
-                    ? jp("★ 達成[たっせい]！")
-                    : "あと " + number(n - p.stats[i])) +
-                  "　" +
-                  badge(i, j) +
-                  "</p>",
-              )
-              .join("") +
-            "</details>",
-        )
-        .join(""),
+      axes.map(awardGroup).join(""),
     "awards",
   );
 }
@@ -1419,7 +1468,7 @@ async function action(a, k) {
     case "wear":
     case "checkout":
     case "buy":
-    case "autoPay":
+    case "payWith":
     case "put":
     case "object":
     case "move":

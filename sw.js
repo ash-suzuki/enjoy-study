@@ -1,7 +1,7 @@
 importScripts("room-assets.js");
 const scope = self.registration.scope;
 const prefix = "hoshisaki-" + scope + "-";
-const key = prefix + "23";
+const key = prefix + "24";
 const files = [
   "index.html",
   "manifest.webmanifest",
@@ -41,7 +41,7 @@ const files = [
   "assets/jewels/sapphire.webp",
   "assets/jewels/emerald.webp",
   "assets/jewels/topaz.webp",
-  "assets/manabi-ai.webp",
+  "assets/title.webp",
   "assets/clear-getter.webp",
   "assets/KleeOne-Regular.ttf",
   "assets/KleeOne-SemiBold.ttf",

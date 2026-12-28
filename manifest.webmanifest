@@ -1,6 +1,6 @@
 {
-  "name": "まなびAI",
-  "short_name": "まなびAI",
+  "name": "AIと学ぼう",
+  "short_name": "AIと学ぼう",
   "start_url": "./index.html",
   "display": "standalone",
   "theme_color": "#faf6ff",

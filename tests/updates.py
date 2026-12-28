@@ -51,8 +51,8 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Site) as server, sync_playwright() as
 
     def check(version):
         page.wait_for_selector(".launch")
-        assert page.title() == f"{version} まなびAI"
-        for name in ["まなびAI", "クリアゲッター"]:
+        assert page.title() == f"{version} AIと学ぼう"
+        for name in ["AIと学ぼう", "クリアゲッター"]:
             logo = page.get_by_role("img", name=name, exact=True)
             logo.evaluate("img => img.decode()")
             assert logo.is_visible()
@@ -61,6 +61,10 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Site) as server, sync_playwright() as
         assert page.evaluate("p.grade") == 3
 
     page.goto(url)
+    assert page.evaluate("""async () => {
+        const manifest = await (await fetch(document.querySelector('link[rel="manifest"]').href)).json();
+        return manifest.name === "AIと学ぼう" && manifest.short_name === manifest.name;
+    }""")
     page.locator('[data-act="grade:3"]').click()
     page.wait_for_function("!busy && !!navigator.serviceWorker.controller")
     check(1)

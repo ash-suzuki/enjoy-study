@@ -263,25 +263,134 @@
   color: #725283;
   font-size: 13px;
 }
-.payArt {
-  margin: auto;
+dialog:has(.pay) {
+  width: min(448px, 96vw);
+  padding: clamp(10px, 3vw, 22px);
 }
-.pay label {
+dialog:has(.pay) h2 {
   display: flex;
   align-items: center;
-  justify-content: space-evenly;
-  font-size: 14px;
-  gap: 3px;
-  margin: 8px auto;
+  justify-content: center;
+  margin: 0;
+  font-size: clamp(16px, 4vw, 21px);
+  gap: 6px;
+  line-height: 1.45;
 }
-.pay label span {
-  width: 5.2em;
-  text-align: left;
-  white-space: nowrap;
+dialog:has(.pay) .tile {
+  width: clamp(48px, 15vw, 74px);
 }
-.pay input {
-  width: 29%;
-  text-align: center;
+dialog:has(.pay) p {
+  margin: 10px 0;
+  font-size: clamp(15px, 4vw, 18px);
+}
+.pay {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(6px, 2vw, 12px);
+}
+.pay button {
+  position: relative;
+  flex-direction: column;
+  border: 2px solid color-mix(in srgb, var(--ink) 30%, white);
+  color: var(--ink);
+  background: linear-gradient(155deg, white, var(--paper));
+  margin: 0;
+  padding: 10px 1px;
+  line-height: 1.35;
+  gap: 5px;
+  font-size: clamp(14px, 3.8vw, 17px);
+  box-shadow: 0 2px 0 #86659530;
+}
+.pay button:disabled {
+  opacity: 1;
+  border-color: #e3ddea;
+  color: #695f74;
+  background: #f4f1f7;
+  box-shadow: none;
+}
+.pay button:disabled .jewel {
+  opacity: 0.7;
+}
+.pay button[aria-pressed="true"] {
+  border-color: var(--ink);
+  box-shadow:
+    inset 0 0 0 1px var(--ink),
+    0 3px 8px #64527c29;
+}
+.pay button > span,
+.pay-actions {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  justify-content: center;
+}
+.pay button .sym {
+  display: none;
+  position: absolute;
+  right: 7px;
+  top: 50%;
+  width: 20px;
+  height: 20px;
+  padding: 3px;
+  color: white;
+  background: var(--ink);
+  border-radius: 50%;
+}
+.pay button[aria-pressed="true"] .sym {
+  display: block;
+}
+.pay .value {
+  font-size: 1.65em;
+  color: inherit;
+}
+.pay small {
+  color: #645778;
+}
+.pay-actions {
+  margin-top: 16px;
+  gap: 8px;
+}
+.pay-actions button {
+  margin: 0;
+  padding: 6px 10px;
+  font-size: clamp(14px, 4vw, 17px);
+}
+@media (max-height: 480px) and (orientation: landscape) {
+  dialog:has(.pay) {
+    width: min(710px, 96vw);
+    padding: 8px;
+  }
+  dialog:has(.pay) h2 {
+    font-size: 16px;
+  }
+  dialog:has(.pay) .tile {
+    width: 42px;
+  }
+  dialog:has(.pay) p {
+    margin: 4px 0;
+    font-size: 14px;
+  }
+  .pay {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 5px;
+  }
+  .pay button {
+    font-size: 13px;
+    gap: 3px;
+    padding: 6px 0;
+  }
+  .pay button .sym {
+    width: 16px;
+    height: 16px;
+    right: 4px;
+  }
+  .pay-actions {
+    margin-top: 8px;
+  }
+  .pay-actions button {
+    min-height: 40px;
+    font-size: 15px;
+  }
 }
 .backupTime {
   display: block;
@@ -382,34 +491,12 @@ dialog .jewels span {
 .prize-art .tile {
   width: min(17%, 62px);
 }
-.pay input {
-  padding: 4px 1px;
-}
 .room .card > span:not(.tile) {
   max-width: 100%;
 }
 .room .card .jp {
   display: inline;
   text-wrap: balance;
-}
-dialog:has(.pay) .pay input {
-  font-size: 16px;
-}
-@media (max-width: 360px), (max-height: 700px) {
-  dialog:has(.pay) {
-    padding: 10px 6px;
-  }
-  dialog:has(.pay) .payArt {
-    width: 65px;
-  }
-  dialog:has(.pay) h2 {
-    font-size: 16px;
-  }
-  dialog:has(.pay) button {
-    font-size: 14px;
-    padding: 4px 7px;
-    min-height: 44px;
-  }
 }
 /* Full-room illustration and independently replaceable furniture. */
 .stage .fixture {
@@ -688,8 +775,7 @@ dialog:has(.pay) .pay input {
   width: 100%;
 }
 .room .controls button,
-.room-tabs button,
-.filters button {
+.room-tabs button {
   font-size: 15px;
   min-height: 44px;
   padding: 5px 10px;
@@ -754,7 +840,8 @@ dialog:has(.pay) .pay input {
 }
 .part-tabs {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
   gap: clamp(2px, 1cqw, 8px);
   flex: none;
   border-bottom: 2px solid #c2a2cf;
@@ -783,6 +870,23 @@ dialog:has(.pay) .pay input {
 .part-tabs .tile {
   width: clamp(25px, 8cqw, 46px);
   background: none;
+}
+.part-tabs.many button {
+  flex-direction: column;
+  font-size: clamp(12px, 3.6cqw, 17px);
+  gap: 0;
+  line-height: 1.3;
+  padding-bottom: 6px;
+}
+.part-tabs.many .tile,
+.part-tabs.many .sym {
+  width: clamp(23px, 7cqw, 36px);
+  height: clamp(23px, 7cqw, 36px);
+}
+@container (max-width:335px) {
+  .part-tabs:has(:nth-child(6)) button {
+    font-size: 3.5cqw;
+  }
 }
 .part-tabs .lock,
 .garment .tick {
@@ -961,6 +1065,7 @@ dialog:has(.pay) .pay input {
 }
 .room .controls:has(.choice-label) > button {
   flex: 0 0 auto;
+  min-width: min(24%, 105px);
 }
 .room-tabs {
   background: #eee3f2c9;
@@ -986,14 +1091,9 @@ dialog:has(.pay) .pay input {
 .room .card .tile {
   max-width: 90px;
 }
-.room .filters select {
-  background: #fffc;
-  font-size: 15px;
-}
 @container (max-width:410px) {
   .room-tabs button,
   .room .controls button,
-  .room .filters button,
   .room .choice-label {
     font-size: 13px;
     gap: 2px;
@@ -1098,10 +1198,6 @@ dialog:has(.pay) .pay input {
     width: 53px;
     margin: -5px 0;
   }
-  .room .filters {
-    font-size: 12px;
-  }
-  .room .filters select,
   .room-tabs button,
   .room .controls button {
     min-height: 37px;
@@ -1118,6 +1214,58 @@ dialog:has(.pay) .pay input {
     width: 54px;
   }
 }
+.room .goods.shop-clothes {
+  container-type: size;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.room .shop-clothes .card {
+  background: linear-gradient(150deg, white 46%, var(--paper));
+  line-height: 1.4;
+  font-size: clamp(13px, 3.7cqw, 17px);
+}
+.room .shop-clothes .card .tile {
+  width: min(88%, clamp(58px, calc(50cqh - 80px), 165px));
+  max-width: none;
+  background: none;
+}
+@container (max-height:280px) {
+  .room .shop-clothes .card {
+    padding-block: 3px;
+    gap: 1px;
+  }
+  .room .shop-clothes .card .tile {
+    width: clamp(44px, calc(50cqh - 62px), 80px);
+  }
+}
+@container (max-height:190px) {
+  .room .shop-clothes .card {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    font-size: 12px;
+    line-height: 1.25;
+    padding-inline: 3px;
+  }
+  .room .shop-clothes .card .tile {
+    grid-row: span 2;
+    width: clamp(42px, 14cqw, 70px);
+  }
+  .room .shop-clothes .card small {
+    justify-content: center;
+  }
+}
+@container (max-height:190px) and (max-width:320px) {
+  .room .shop-clothes .card {
+    padding-inline: 1px;
+    line-height: 1.15;
+  }
+  .room .shop-clothes .card .tile {
+    width: 35px;
+  }
+  .room .shop-clothes .card .jewel {
+    width: 20px;
+    height: 20px;
+  }
+}
 .shortcuts {
   display: flex;
   justify-content: center;
@@ -1131,11 +1279,6 @@ dialog:has(.pay) .pay input {
 .tabletop > span,
 .tabletop button {
   white-space: nowrap;
-}
-dialog:has(.pay) p .jewel {
-  width: 24px;
-  height: 24px;
-  vertical-align: middle;
 }
 @container (max-width:465px) {
   .room .tabletop > span {

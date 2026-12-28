@@ -1,6 +1,6 @@
 Object.assign(paths, {
   bag: "M4 8H20L21 21H3ZM8 10V6A4 4 0 0 1 16 6V10",
-  spark: "M11 3L14 10L21 13L14 16L11 23L8 16L1 13L8 10ZM19 1V7M16 4H22",
+  grid: "M3 3H10V10H3ZM14 3H21V10H14ZM3 14H10V21H3ZM14 14H21V21H14Z",
   up: "M5 15L12 8L19 15",
   down: "M5 9L12 16L19 9",
   left: "M15 5L8 12L15 19",
@@ -12,7 +12,6 @@ Object.assign(actionIcons, {
   resetDress: "undo",
   checkout: "bag",
   buy: "check",
-  autoPay: "spark",
   put: "add",
   store: "download",
   forward: "stack",
@@ -82,13 +81,17 @@ function stageHTML() {
       .join("");
   const shown = { ...p.display };
   let extra = "";
-  if (trial?.width) {
+  if (trial?.width && !placedCount(p, trial.id)) {
     const key = previewSlot(trial);
     if (key) shown[key] = trial.id;
     else
       extra =
         '<div class="placed preview" style="' +
-        roomPos(trial, freePosition(trial, 0)) +
+        roomPos(
+          trial,
+          (p.decor || []).find((f) => f.stored && f.item === trial.id) ||
+            freePosition(trial, 0),
+        ) +
         '">' +
         itemArt(trial) +
         "</div>";
@@ -109,63 +112,84 @@ function stageHTML() {
     "</div>"
   );
 }
-function roomSelect(id, values, current, title) {
-  return (
-    '<select id="' +
-    id +
-    '" aria-label="' +
-    title +
-    '">' +
-    values
-      .map(
-        ([v, name]) =>
-          '<option value="' +
-          v +
-          '" ' +
-          (String(v) === String(current) ? "selected" : "") +
-          ">" +
-          esc(name) +
-          "</option>",
-      )
-      .join("") +
-    "</select>"
-  );
-}
-const optionText = (text) => text.replace(/\[.*?\]/g, "");
 const tile = (it) => '<span class="tile">' + itemArt(it, true) + "</span>";
 const priceLabel = (it) =>
-  '<span class="price">' + jewel(it.i) + number(priceOf(it) / 2) + "</span>";
-function wardrobePanel() {
-  const { all, draft, kind } = studio;
-  const tabs = wardrobeOrder
-    .map((slot) => {
-      const selected = slot === kind;
-      const worn = all.get(draft[slot]);
-      const icon = worn?.src ? worn : all.get(starterId(slot));
-      const label =
-        slot === "outfit" ? "服[ふく]" : partLabels[kinds.indexOf(slot)];
-      return (
-        '<button role="tab" id="part-' +
-        slot +
-        '" data-act="part:' +
-        slot +
-        '" aria-controls="garments" aria-selected="' +
-        selected +
-        '" tabindex="' +
-        (selected ? 0 : -1) +
-        '">' +
-        tile(icon) +
-        jp(label) +
-        (worn && !owns(p, worn)
+  '<span class="price">' +
+  jewel(it.i) +
+  number(jewelPrice(it, it.i)) +
+  "</span>";
+const tabNames = {
+  wrist: "腕飾[うでかざ]り",
+  head: "髪飾[かみかざ]り",
+  shoes: "靴[くつ]",
+  outfit: "服[ふく]",
+  items: "アイテム",
+  all: "すべて",
+  wand: "杖[つえ]",
+  table: "小物[こもの]",
+  desk: "テーブル",
+  sofa: "ソファ",
+  free: "床[ゆか]と壁[かべ]",
+};
+const itemCategory = (it) => (movable(it) ? "free" : it.surface);
+function categories(tab) {
+  if (tab === "dress") return wardrobeOrder;
+  if (tab === "shop") return [...wardrobeOrder, "items"];
+  const list = ["all", "wand", "table", "desk", "sofa"];
+  if (
+    [...studio.all.values()].some(
+      (it) => movable(it) && (!it.shape || !it.disabled) && owns(p, it),
+    )
+  )
+    list.push("free");
+  return list;
+}
+function categoryIcon(key) {
+  const { all } = studio;
+  switch (key) {
+    case "all":
+      return sym("grid");
+    case "free":
+      return sym("stack");
+    case "items":
+      return '<span class="tile"><img alt="" src="assets/menu/furnish.webp"></span>';
+    case "table":
+      return tile(all.get("core/shop-grimoire/cute"));
+    case "desk":
+      return tile(all.get("core/shop-desk/cool"));
+    case "sofa":
+      return tile(all.get("core/shop-sofa/natural"));
+    case "wand":
+      return tile(all.get(starterId("wand", 1)));
+    default:
+      return tile(all.get(starterId(key)));
+  }
+}
+function goodsPanel(contents, cls = "") {
+  const { all, draft, kind, tab } = studio;
+  const keys = categories(tab);
+  const title = {
+    dress: "着替える部位",
+    shop: "商品の種類",
+    furnish: "アイテムの種類",
+  }[tab];
+  const tabs = keys
+    .map((key) => {
+      const selected = key === kind;
+      const worn = tab === "dress" && all.get(draft[key]);
+      const lock =
+        worn && !owns(p, worn)
           ? '<span class="lock">' +
             sym("lock") +
             '<span class="sr">未購入</span></span>'
-          : "") +
-        "</button>"
-      );
+          : "";
+      return `<button role="tab" id="part-${key}" data-act="part:${key}" aria-controls="goods-panel" aria-selected="${selected}" tabindex="${selected ? 0 : -1}">${worn?.src ? tile(worn) : categoryIcon(key)}${jp(tabNames[key])}${lock}</button>`;
     })
     .join("");
-
+  return `<div class="part-tabs${keys.length > 4 ? " many" : ""}" role="tablist" aria-label="${title}">${tabs}</div><div class="goods ${cls}" role="tabpanel" id="goods-panel" aria-labelledby="part-${kind}">${contents}</div>`;
+}
+function wardrobePanel() {
+  const { all, draft, kind } = studio;
   const card = (it) => {
     const active = draft[kind] === it.id;
     const owned = owns(p, it);
@@ -210,48 +234,24 @@ function wardrobePanel() {
         '" class="garment series-1">' +
         sym("close") +
         "なし</button>";
-  return (
-    '<div class="part-tabs" role="tablist" aria-label="着替える部位">' +
-    tabs +
-    '</div><div class="goods garments" role="tabpanel" id="garments" aria-labelledby="part-' +
-    kind +
-    '">' +
-    basic.map(card).join("") +
-    none +
-    extras.map(card).join("") +
-    "</div>"
+  return goodsPanel(
+    basic.map(card).join("") + none + extras.map(card).join(""),
+    "garments",
   );
 }
-function cardsFor(tab, kind, theme) {
+function cardsFor(tab, kind) {
   return [...studio.all.values()]
     .filter((it) => {
-      if (
-        it.alias ||
-        (it.disabled && it.shape) ||
-        (theme >= 0 && it.i !== theme)
-      )
-        return false;
+      if (it.alias || (it.disabled && it.shape)) return false;
       if (tab === "shop") {
         if (it.disabled || !["shop", "addon"].includes(it.source)) return false;
-      } else if (!owns(p, it) || !it.width) return false;
-      switch (kind) {
-        case "all":
-          return true;
-        case "wearables":
-          return slots.includes(it.kind);
-        case "items":
-          return !!it.width;
-        case "table":
-          return onTable(it);
-        case "fixed":
-          return !!roomPatches[it.surface];
-        case "free":
-          return movable(it);
-        case "addon":
-          return it.source === "addon";
-        default:
-          return it.kind === kind;
+        return (
+          kind === "all" || (kind === "items" ? !!it.width : it.kind === kind)
+        );
       }
+      return (
+        owns(p, it) && it.width && (kind === "all" || itemCategory(it) === kind)
+      );
     })
     .sort((a, b) => {
       const rank = (it) =>
@@ -270,37 +270,10 @@ function cardsFor(tab, kind, theme) {
     });
 }
 function panels() {
-  const { kind, theme, tab, chosen } = studio;
+  const { kind, tab, chosen } = studio;
   if (tab === "dress") return wardrobePanel();
   const shop = tab === "shop";
-  const choices = [["all", "すべて"]];
-  if (shop)
-    choices.push(
-      ["wearables", "着替え（きがえ）"],
-      ["items", "アイテム"],
-      ...wardrobeOrder.map((k) => [
-        k,
-        optionText(partLabels[kinds.indexOf(k)]),
-      ]),
-    );
-  choices.push(
-    ["wand", "杖（つえ）"],
-    ["table", "テーブルの上（うえ）"],
-    ["fixed", "家具の交換（こうかん）"],
-  );
-  if (p.addons?.length)
-    choices.push(["free", "床と壁（ゆか・かべ）"], ["addon", "アドオン"]);
-  const tools =
-    '<div class="filters">' +
-    roomSelect("kinds", choices, kind, "しゅるい") +
-    roomSelect(
-      "themes",
-      [[-1, "全系統（すべて）"], ...themes.map((name, i) => [i, name])],
-      theme,
-      "けいとう",
-    ) +
-    "</div>";
-  const cards = cardsFor(tab, kind, theme)
+  const cards = cardsFor(tab, kind)
     .map((it) => {
       const owned = owns(p, it),
         ready = !!it.src;
@@ -339,7 +312,10 @@ function panels() {
         btn("quickShop:" + (kind === "all" ? "items" : kind), "ショップ") +
         "</div>") +
     "</div>";
-  return tools + '<div class="goods">' + (cards || empty) + "</div>";
+  return goodsPanel(
+    cards || empty,
+    shop && kind !== "items" ? "shop-clothes" : "",
+  );
 }
 function pendingItem() {
   const { draft, all, chosen } = studio;
@@ -433,19 +409,24 @@ function toolbar() {
         : btn("wear", jp("着替[きが]えを 保存[ほぞん]"), "primary"))
     );
   }
-  if (tab === "shop")
-    return !it
-      ? jp("品物[しなもの]を 選[えら]んで 試[ため]そう")
-      : owns(p, it)
-        ? '<span class="choice-label">' +
-          labelOf(it) +
-          "</span>" +
-          btn(
-            "useItem",
-            jp(it.width ? "飾[かざ]る" : "着替[きが]える"),
-            "primary",
-          )
-        : offer(it);
+  if (tab === "shop") {
+    if (!it) return jp("品物[しなもの]を 選[えら]んで 試[ため]そう");
+    if (!owns(p, it)) return offer(it);
+    const slot = previewSlot(it);
+    const label = !it.width
+      ? "着替[きが]える"
+      : placedCount(p, it.id)
+        ? "配置[はいち]を 見[み]る"
+        : slot === "center" && p.display?.center
+          ? "中央[ちゅうおう]と 交換[こうかん]して 飾[かざ]る"
+          : "飾[かざ]る";
+    return (
+      '<span class="choice-label">' +
+      labelOf(it) +
+      "</span>" +
+      btn("useItem", jp(label), "primary")
+    );
+  }
   if (f)
     return (
       '<div class="adjust">' +
@@ -473,7 +454,14 @@ function toolbar() {
       ) +
       "</div>"
     );
-  if (!it) return jp("飾[かざ]る アイテムを 選[えら]ぼう");
+  if (!it) {
+    const kind = studio.kind;
+    if (kind === "desk" || kind === "sofa")
+      return jp("交換[こうかん]する " + tabNames[kind] + "を 選[えら]ぼう");
+    if (kind === "table")
+      return jp("テーブルに 置[お]く 小物[こもの]を 選[えら]ぼう");
+    return jp("飾[かざ]る アイテムを 選[えら]ぼう");
+  }
   return displayControls(it);
 }
 // All crops use the same 1600 × 1200 scene. Changing the viewport never
@@ -491,12 +479,9 @@ function cameraTarget() {
     if (onTable(it)) return "table";
     return roomCrops[it.surface] ? it.surface : "whole";
   }
-  if (studio.tab === "furnish") return "whole";
-  if (studio.tab === "shop") {
-    if (studio.kind === "table") return "table";
-    if (studio.kind === "wand") return "wand";
-    if (["fixed", "items", "free"].includes(studio.kind)) return "whole";
-  }
+  if (studio.tab === "furnish")
+    return roomCrops[studio.kind] ? studio.kind : "whole";
+  if (studio.tab === "shop" && studio.kind === "items") return "whole";
   return "hero";
 }
 function layoutRoom() {
@@ -584,7 +569,7 @@ function roomMenu(tab) {
 }
 function roomView(message = "") {
   const { tab } = studio;
-  const listKey = [tab, studio.theme, studio.kind].join("/");
+  const listKey = [tab, studio.kind].join("/");
   const sameList = listKey === studio.previousList;
   const scroll = sameList ? app.querySelector(".goods")?.scrollTop || 0 : 0;
   const active = document.activeElement?.dataset?.act;
@@ -622,12 +607,12 @@ function roomView(message = "") {
   if (tab) {
     const goods = app.querySelector(".goods");
     goods.scrollTop = scroll;
-    if (tab === "dress" && !sameList) {
-      const worn = goods.querySelector('[aria-pressed="true"]');
-      if (worn)
+    if (!sameList) {
+      const selected = goods.querySelector('[aria-pressed="true"], .chosen');
+      if (selected)
         goods.scrollTop = Math.max(
           0,
-          worn.getBoundingClientRect().bottom -
+          selected.getBoundingClientRect().bottom -
             goods.getBoundingClientRect().bottom +
             5,
         );
@@ -647,70 +632,33 @@ function checkout() {
   const item =
     studio.tab === "dress" ? pendingItem() : studio.all.get(studio.chosen);
   if (!item || owns(p, item)) return;
-  order = { item, id: uid() };
-  pop(
-    "<h2>" +
-      itemTitle(item) +
-      '</h2><div class="tile payArt">' +
-      itemArt(item, true) +
-      "</div><p>" +
-      jewel(item.i) +
-      jewelTypes[item.i].name +
-      "なら " +
-      number(priceOf(item) / 2) +
-      jp(" 個[こ]") +
-      "<br>" +
-      jp("他[ほか]の ジュエルなら ") +
-      number(priceOf(item)) +
-      jp(" 個[こ]") +
-      '</p><div class="pay">' +
-      jewelTypes
-        .map(
-          ({ name }, i) =>
-            "<label>" +
-            jewel(i) +
-            '<span aria-hidden="true">' +
-            name +
-            "</span>" +
-            '<input type="number" inputmode="numeric" min="0" max="' +
-            p.coins[i] +
-            '" step="1"> / ' +
-            number(p.coins[i]) +
-            "</label>",
-        )
-        .join("") +
-      '</div><p id="needed" role="status"></p>' +
-      btn("autoPay", jp("自動[じどう]で 選[えら]ぶ")) +
-      "<br>" +
-      closeBtn() +
-      btn("buy", jp("購入[こうにゅう]を 確定[かくてい]"), "primary", true),
-  );
-  payment(true);
+  order = { item, id: uid(), jewel: null };
+  const choices = jewelTypes
+    .map(({ name }, i) => {
+      const cost = jewelPrice(item, i);
+      const short = p.coins[i] < cost;
+      return `<button class="series${i}" data-act="payWith:${i}" aria-pressed="false" ${short ? "disabled" : ""}>
+      <span>${jewel(i)}<span aria-hidden="true">${name}</span></span>
+      <span class="cost">${number(cost)}${jp("個[こ]")}</span>
+      <small>${jp("手持[ても]ち")} ${p.coins[i]} ${jp("個[こ]")}</small>
+      ${sym("check")}</button>`;
+    })
+    .join("");
+  const possible = p.coins.some((n, i) => n >= jewelPrice(item, i));
+  pop(`<h2><span class="tile">${itemArt(item, true)}</span>${itemTitle(item)}</h2>
+    <p>${jp(possible ? "使[つか]う ジュエルを 選[えら]ぼう" : "ジュエルが 足[た]りません。")}</p>
+    <div class="pay">${choices}</div>
+    <div class="pay-actions">${closeBtn()}${btn("buy", jp("購入[こうにゅう]を 確定[かくてい]"), "primary", true)}</div>`);
 }
-function payment(auto = false) {
-  const values = autoPay(order.item, p.coins);
-  const chosen = Array.from(
-    modal.querySelectorAll(".pay input"),
-    (input, i) => {
-      if (auto) input.value = values[i];
-      return input.valueAsNumber;
-    },
-  );
-  const ok = canPay(order.item, chosen, p.coins),
-    left = due(order.item, chosen);
-  modal.querySelector('[data-act="buy"]').disabled = !ok;
-  modal.querySelector("#needed").innerHTML = ok
-    ? jp("支払[しはら]い 合計[ごうけい] ") +
-      number(chosen.reduce((a, b) => a + b)) +
-      jp("個[こ]")
-    : left > 0
-      ? jp("あと ") + number(left) + jp(" 個分[こぶん] 必要[ひつよう]です。")
-      : jp("数[かず]を 確認[かくにん]してね。");
-  return chosen;
+function chooseJewel(i) {
+  if (!order || !jewelTypes[i] || p.coins[i] < jewelPrice(order.item, i))
+    return;
+  order.jewel = i;
+  modal
+    .querySelectorAll(".pay button")
+    .forEach((b, j) => b.setAttribute("aria-pressed", i === j));
+  modal.querySelector('[data-act="buy"]').disabled = false;
 }
-modal.addEventListener("input", (e) => {
-  if (e.target.matches(".pay input")) payment();
-});
 function ledger() {
   const spent = zeros(),
     all = catalog(p);
@@ -785,9 +733,16 @@ async function changeDisplay(action, slot) {
   }
   await commitPlayer({ ...p, display, roomVersion: 2 });
   studio.focus = action === "mount" ? slot : null;
-  roomView(
-    action === "mount" ? "飾[かざ]ったよ！" : "元[もと]に 戻[もど]したよ。",
-  );
+  const replaced = slot === "desk" || slot === "sofa";
+  const notice =
+    action === "mount"
+      ? replaced
+        ? "交換[こうかん]したよ！"
+        : "飾[かざ]ったよ！"
+      : replaced
+        ? "元[もと]に 戻[もど]したよ。"
+        : "収納[しゅうのう]したよ。";
+  roomView(notice);
 }
 async function changeFurniture(action, key) {
   const { all, chosen } = studio,
@@ -844,11 +799,20 @@ async function changeFurniture(action, key) {
   await commitPlayer({ ...p, decor, roomVersion: 2 });
   roomView();
 }
-function switchTab(tab, kind = tab === "dress" ? wardrobeOrder[0] : "all") {
+function openItemShop(category) {
+  switchTab("shop", "items");
+  if (category !== "items")
+    studio.chosen = cardsFor("shop", "items").find(
+      (it) => itemCategory(it) === category,
+    )?.id;
+}
+function switchTab(
+  tab,
+  kind = tab === "dress" || tab === "shop" ? wardrobeOrder[0] : "all",
+) {
   Object.assign(studio, {
     tab,
     kind,
-    theme: -1,
     chosen: null,
     selected: null,
     focus: null,
@@ -862,42 +826,33 @@ async function roomAction(a, k) {
   const { all, draft, kind } = studio;
   switch (a) {
     case "rt":
-      if (
-        k === studio.tab &&
-        (k === "dress" || (kind === "all" && studio.theme === -1))
-      )
-        return;
+      if (k === studio.tab) return;
       switchTab(k === "close" ? null : k);
       break;
     case "quickShop":
-      switchTab("shop", k);
+      openItemShop(k);
       break;
     case "part":
-      if (studio.tab !== "dress" || !wardrobeOrder.includes(k) || k === kind)
-        return;
+      if (!categories(studio.tab).includes(k) || k === kind) return;
       studio.kind = k;
-      studio.chosen = draft[k];
+      studio.chosen = studio.tab === "dress" ? draft[k] : null;
+      studio.selected = studio.focus = null;
+      studio.zoom = false;
       break;
     case "useItem": {
       const it = all.get(studio.chosen);
       if (!owns(p, it)) return;
-      switchTab(
-        it.width ? "furnish" : "dress",
-        it.width
-          ? onTable(it)
-            ? "table"
-            : it.surface === "wand"
-              ? "wand"
-              : movable(it)
-                ? "free"
-                : "fixed"
-          : it.kind,
-      );
+      if (!it.width) {
+        switchTab("dress", it.kind);
+        studio.draft[it.kind] = studio.chosen = it.id;
+        break;
+      }
+      switchTab("furnish", itemCategory(it));
       studio.chosen = it.id;
-      if (!it.width) studio.draft[it.kind] = it.id;
-      break;
+      if (placedCount(p, it.id)) break;
+      const slot = previewSlot(it);
+      return slot ? changeDisplay("mount", slot) : changeFurniture("put");
     }
-
     case "selectItem": {
       studio.zoom = false;
       const it = all.get(k);
@@ -955,17 +910,17 @@ async function roomAction(a, k) {
     }
     case "checkout":
       return checkout();
-    case "autoPay":
-      return payment(true);
+    case "payWith":
+      return chooseJewel(+k);
     case "buy": {
-      if (!order) return;
+      if (!modal.open || !order) return;
       const next = {
         ...p,
         owned: p.owned.slice(),
         receipts: [...(p.receipts || [])],
         roomVersion: 2,
       };
-      if (!buy(next, order.item, payment(), order.id)) return;
+      if (!buy(next, order.item, order.jewel, order.id)) return;
       order = null;
       await commitPlayer(next);
       modal.close();
@@ -977,16 +932,9 @@ async function roomAction(a, k) {
       if (id) {
         studio.chosen = id;
         studio.focus = k;
-        studio.kind = "all";
-        studio.theme = -1;
+        studio.kind = itemCategory(all.get(id));
         studio.selected = null;
-      } else {
-        const category = k === "wand" ? "wand" : "fixed";
-        switchTab("shop", category);
-        studio.chosen = cardsFor("shop", category, -1).find(
-          (it) => it.surface === k,
-        )?.id;
-      }
+      } else openItemShop(k);
       break;
     }
     case "mount":
@@ -996,20 +944,13 @@ async function roomAction(a, k) {
       studio.focus = null;
       studio.selected = k;
       studio.chosen = selectedFurniture()?.item;
+      studio.kind = "free";
       break;
     default:
       return changeFurniture(a, k);
   }
   roomView();
 }
-app.addEventListener("change", (e) => {
-  if (view !== "room") return;
-  if (e.target.id === "kinds") studio.kind = e.target.value;
-  if (e.target.id === "themes") studio.theme = +e.target.value;
-  studio.zoom = false;
-  studio.selected = studio.chosen = studio.focus = null;
-  roomView();
-});
 app.addEventListener(
   "error",
   (e) => {
@@ -1059,6 +1000,8 @@ function endDrag(e) {
   if (!pos) return;
   studio.selected = f.id;
   studio.chosen = f.item;
+  studio.kind = "free";
+  studio.focus = null;
   busy = true;
   changeFurniture("drag", pos)
     .then(() => (busy = false))
