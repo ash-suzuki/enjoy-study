@@ -47,8 +47,6 @@ for i in range(0,len(lines),2):
 assert len(known)==440
 for lesson in lessons.values():
     for value in (lesson['title'], lesson['q'], *lesson['opts'], lesson['why']):
-        for word, _, reading in annotation.findall(value):
-            assert set(word) <= known, word
         rest = annotation.sub('', value)
         assert not re.search(r'[\[\]{}]', rest), rest
         if value == lesson['q']:
@@ -57,17 +55,28 @@ for lesson in lessons.values():
                 continue
             rest = re.sub('「(海|林|走る|文)」', '', rest)
         assert not re.search('[一-龥]', rest), rest
+# Use reviewed Japanese words instead of guessing the reading from a suffix.
+choices = {}
+with (root/'data/reading_choices.csv').open() as file:
+    for row in csv.DictReader(file):
+        word = row['出題語']
+        assert word not in choices, word
+        choices[word] = [row['誤答1'], row['誤答2']]
+
 for word,(grade,reading) in readings.items():
     if any(q['q']==word and q['ans']==[reading] for q in items):
         continue
-    # Prefer familiar readings with the same number of kana.
-    wrong=['あじさい','なないろ','はるかぜ'] if len(reading)<=2 else ['そら','ゆめ','にじ']
-    import random
-    choices=list(dict.fromkeys(r for w,(g,r) in readings.items() if g<=grade and len(r)==len(reading) and r!=reading and r[-1]!=reading[-1]))
-    distractors=random.Random(word).sample(choices,2) if len(choices)>2 else wrong[:2]
+    distractors = choices.pop(word)
     items.append(dict(id='read-'+word,s=0,g=0,grade=grade,title='よみかたは？',q=word,opts=[reading,*distractors],ans=[reading],why=f'「{reading}」と よむよ。こえに だして よんでみよう。'))
+assert not choices, choices
 assert len(set(i['id'] for i in items)) == len(items)
 for item in items:
+    if item['title'] != 'よみかたは？':
+        continue
+    kana = re.split('[一-龥]+', item['q'])
+    pattern = '[ぁ-ん]+'.join(kana)
+    assert len(set(item['opts'])) == 3, item
+    assert all(re.fullmatch(pattern, opt) for opt in item['opts']), item
     allowed = set(''.join(by_grade[:item['grade']]))
     assert set(re.findall('[一-龥]', item['q'])) <= allowed, item['q']
 for grade in range(1,4):
@@ -75,7 +84,9 @@ for grade in range(1,4):
         counts = [sum(i['grade']<=grade and i['s']==s and i['g']==g for i in items) for g in range(4)]
         print(grade,s,counts)
         assert min(counts)>=20
+# Previous backups include the original distractors inside each history row.
+legacy = json.loads((root/'data/legacy_choices.json').read_text())
 with (root/'questions.js').open('w') as out:
-    for name, data, indent in [('bank', items, 1), ('schoolKanji', by_grade, None), ('lessonText', lessons, 1)]:
+    for name, data, indent in [('bank', items, 1), ('legacyReadings', legacy, 1), ('lessonText', lessons, 1)]:
         print('const '+name+'='+json.dumps(data,ensure_ascii=False,indent=indent)+';', file=out)
 print(len(items))

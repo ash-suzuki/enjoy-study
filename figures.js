@@ -1,4 +1,4 @@
-function diagram(fig, grade) {
+function diagram(fig) {
   if (!fig) return "";
   const [type, a, b, c, k] = fig;
   const names = {
@@ -13,7 +13,6 @@ function diagram(fig, grade) {
   };
   // SVG text has no native ruby layout. Draw the reading on its own baseline.
   function caption(x, y, value) {
-    if (!grade) return value;
     const word = names[value];
     let reading = value,
       base = word;
@@ -21,15 +20,13 @@ function diagram(fig, grade) {
       reading = "ねん";
       base = value.slice(0, -2) + "年";
       x += 16;
-    } else if (value === "ほしの かず（こ）" && grade >= 2) {
-      base = "星の 数（こ）";
-      reading = "ほしの かず";
-      x -= 18;
+    } else if (value === "ほしの かず（こ）") {
+      base = "星の 数（個）";
+      reading = "ほしの かず　 こ";
     } else if (value === "まほうの まちの ねんぴょう") {
-      base = "まほうの 町の 年表";
-      reading = "まちの ねんぴょう";
-      x += 29;
-    } else if (!word || !knows(word, grade)) return value;
+      base = "魔法の 町の 年表";
+      reading = value;
+    } else if (!word) return value;
     return (
       base +
       '<tspan x="' +

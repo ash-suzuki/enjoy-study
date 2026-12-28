@@ -56,7 +56,11 @@ button,
   gap: 7px;
   padding: 8px 16px;
   cursor: pointer;
-  transition: 0.15s;
+  transition:
+    transform 0.15s,
+    filter 0.15s,
+    background-color 0.15s,
+    border-color 0.15s;
   touch-action: manipulation;
   max-width: 100%;
 }
@@ -198,8 +202,24 @@ header h2 {
     0 2px white,
     0 0 12px white,
     0 0 28px white;
-  filter: drop-shadow(0 0 5px white);
+  position: relative;
+  isolation: isolate;
   margin-bottom: 20px;
+}
+.brand::before {
+  content: "";
+  position: absolute;
+  inset: -20% 0 -14%;
+  z-index: -1;
+  background: radial-gradient(
+    ellipse closest-side,
+    #fff 25%,
+    #fffffff0 54%,
+    #ffffffa6 76%,
+    transparent
+  );
+  filter: blur(8px);
+  pointer-events: none;
 }
 .stars {
   color: #a86823;
@@ -607,6 +627,97 @@ hr {
   }
   .stars {
     font-size: 11px;
+  }
+}
+/* Keep controls reachable on short laptop screens, even with browser chrome. */
+@media (min-width: 691px) and (orientation: landscape) and (max-height: 860px) {
+  .home {
+    padding-block: clamp(6px, 10svh - 53px, 24px);
+  }
+  .landing {
+    margin-top: 0;
+  }
+  .brand {
+    margin-bottom: clamp(6px, 7svh - 40px, 18px);
+  }
+  h1 {
+    font-size: min(4.4vw, 6.6svh);
+    margin-bottom: 2px;
+  }
+  .start {
+    padding-block: clamp(4px, 5svh - 28px, 12px);
+  }
+  .start h2 {
+    margin: clamp(4px, 3svh - 15px, 10px) 0;
+  }
+  .grades button {
+    padding-block: 3px;
+    font-size: clamp(17px, 2.6svh, 21px);
+  }
+  .mode {
+    padding-block: 3px;
+    font-size: clamp(16px, 2.4svh, 19px);
+  }
+  .mode .subject {
+    width: clamp(36px, 10svh - 16px, 58px);
+    height: clamp(36px, 10svh - 16px, 58px);
+  }
+  .launch {
+    margin: clamp(12px, 5svh - 20px, 20px) 0 8px;
+    padding-block: clamp(4px, 4svh - 21px, 11px);
+    font-size: clamp(20px, 3svh, 25px);
+  }
+  #offline {
+    margin-top: 5px;
+  }
+  .play .quiz {
+    margin-block: 2svh;
+  }
+}
+@media (min-width: 691px) and (orientation: landscape) and (max-height: 660px) {
+  .stars {
+    display: none;
+  }
+  .start h2 {
+    font-size: 14px;
+  }
+  .home nav button,
+  .home .m4 {
+    min-height: 42px;
+  }
+  .brand strong {
+    font-size: 14px;
+  }
+}
+@media (min-width: 691px) and (max-height: 570px) {
+  .brand {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+  }
+  .brand strong {
+    letter-spacing: 0.06em;
+  }
+  .grid {
+    gap: 6px;
+  }
+  .home header .glass,
+  .home header .coins {
+    min-height: 42px;
+    padding-block: 4px;
+  }
+}
+@media (min-width: 691px) and (max-height: 515px) {
+  .mode .subject {
+    display: none;
+  }
+  .mode,
+  .grades button {
+    min-height: 42px;
+  }
+  .launch {
+    margin-block: 8px 6px;
   }
 }
 @media (max-width: 640px) {

@@ -70,7 +70,7 @@ function pop(html) {
   modal.innerHTML = html;
   if (!modal.open) modal.showModal();
 }
-const closeBtn = () => btn("close", "とじる");
+const closeBtn = () => btn("close", jp("閉[と]じる"));
 function draw(html, v) {
   view = v;
   app.className = v;
@@ -132,8 +132,8 @@ function save(nextState = state, restoreScope) {
       reject(
         Error(
           stale
-            ? "ほかの タブで データが かわりました。読[よ]み直[なお]してね。"
-            : "ほぞんに しっぱい。あきようりょうを 見[み]てね。",
+            ? "他[ほか]の タブで データが 変[か]わりました。読[よ]み直[なお]してね。"
+            : "保存[ほぞん]に 失敗[しっぱい]。空[あ]き容量[ようりょう]を 見[み]てね。",
         ),
       );
   });
@@ -142,10 +142,14 @@ function failure(e) {
   console.error(e);
   busy = true;
   pop(
-    "<h2>ほぞんを かくにんできません</h2><p>" +
+    "<h2>" +
+      jp("保存[ほぞん]を 確認[かくにん]できません") +
+      "</h2><p>" +
       jp(e.message) +
       "</p><p>" +
-      jp("ブラウザで ほぞんを ゆるすか、localhost から 開[ひら]いてね。") +
+      jp(
+        "ブラウザで 保存[ほぞん]を 許可[きょか]するか、localhost から 開[ひら]いてね。",
+      ) +
       "</p>" +
       btn("reload", jp("読[よ]み直[なお]す")) +
       (state ? btn("export", "バックアップ") : ""),
@@ -171,7 +175,7 @@ function home() {
     '<div class="cover"></div><header>' +
       btn("players", sym("user") + esc(p.name) + " ⌄", "glass") +
       coins(p.coins) +
-      btn("settings", sym("settings") + "せってい", "glass") +
+      btn("settings", sym("settings") + jp("設定[せってい]"), "glass") +
       "</header>" +
       '<div class="landing"><div class="brand"><div class="stars">✧ ── ✦ ── ✧</div><h1>' +
       ruby("天", "てん") +
@@ -196,7 +200,7 @@ function home() {
         .map((i) =>
           btn(
             "mode:" + i,
-            (i === 4 ? "<b>✦</b>" : icon(i)) + subjectText(i, p.grade),
+            (i === 4 ? "<b>✦</b>" : icon(i)) + subjectText(i),
             (i === p.mode ? "chosen " : "") + "mode m" + i,
           ),
         )
@@ -212,7 +216,7 @@ function home() {
         "primary launch",
       ) +
       "<nav>" +
-      btn("history", sym("book") + jp("記[き]ろく・ふく習[しゅう]")) +
+      btn("history", sym("book") + jp("記録[きろく]・復習[ふくしゅう]")) +
       btn("awards", sym("trophy") + "クリアゲッター") +
       '</nav></section><small id="offline"></small></div>',
     "home",
@@ -222,7 +226,7 @@ function home() {
 function players() {
   pop(
     "<h2>" +
-      jp("だれが 遊[あそ]ぶ？") +
+      jp("誰[だれ]が 遊[あそ]ぶ？") +
       "</h2>" +
       state.players
         .map((x, i) =>
@@ -231,28 +235,32 @@ function players() {
         .join("") +
       '<p><input id="name" placeholder="ニックネーム" maxlength="16"></p>' +
       btn("add", jp("新[あたら]しく 作[つく]る")) +
-      btn("rename", jp("名[な]前[まえ]を かえる")) +
+      btn("rename", jp("名前[なまえ]を 変[か]える")) +
       closeBtn(),
   );
 }
 function settings() {
   pop(
-    "<h2>せってい</h2><label>" +
+    "<h2>" +
+      jp("設定[せってい]") +
+      "</h2><label>" +
       jp("時間[じかん]（10〜600秒[びょう]）") +
       '<input id="sec" type="number" min="10" max="600" value="' +
       p.sec +
       '"></label><label><input type="checkbox" id="sound" ' +
       (p.sound ? "checked" : "") +
       ">" +
-      jp("こうか音[おん]") +
+      jp("効果音[こうかおん]") +
       "</label><label>" +
-      jp("音[おん]りょう") +
+      jp("音量[おんりょう]") +
       '<input id="volume" type="range" value="' +
       p.volume +
       '"></label>' +
-      btn("apply", "ほぞん", "primary") +
+      btn("apply", jp("保存[ほぞん]"), "primary") +
       closeBtn() +
-      "<hr><p>このブラウザに ほぞんずみ</p>" +
+      "<hr><p>" +
+      jp("このブラウザに 保存済[ほぞんず]み") +
+      "</p>" +
       "<fieldset><legend>「" +
       esc(p.name) +
       "」さん " +
@@ -260,17 +268,20 @@ function settings() {
       "</legend>" +
       btn("export-player", jp("一人[ひとり]分[ぶん]の バックアップ")) +
       "<label>" +
-      jp("一人[ひとり]分[ぶん]を もどす") +
+      jp("一人[ひとり]分[ぶん]を 復元[ふくげん]する") +
       '<input id="import-player" type="file" accept=".json"></label>' +
-      btn("undo-player", jp("この人[ひと]の もどす 前[まえ]の データへ")) +
+      btn(
+        "undo-player",
+        jp("この人[ひと]の 復元[ふくげん]を 取[と]り消[け]す"),
+      ) +
       "</fieldset><fieldset><legend>" +
       jp("全員[ぜんいん]分[ぶん]") +
       "</legend>" +
       btn("export", jp("全員[ぜんいん]の バックアップ")) +
       "<label>" +
-      jp("全員[ぜんいん]分[ぶん]を もどす") +
+      jp("全員[ぜんいん]分[ぶん]を 復元[ふくげん]する") +
       '<input id="import" type="file" accept=".json"></label>' +
-      btn("undo", jp("全員[ぜんいん]の もどす 前[まえ]の データへ")) +
+      btn("undo", jp("全員[ぜんいん]の 復元[ふくげん]を 取[と]り消[け]す")) +
       "</fieldset>" +
       '<p><a href="assets/OFL.txt" target="_blank">Klee One / OFL</a></p>',
   );
@@ -288,7 +299,7 @@ function confirmImport(x, personal = false) {
     ) {
       pop(
         jp(personal ? "一人[ひとり]分[ぶん]" : "全員[ぜんいん]分[ぶん]") +
-          "の ファイルを えらんでね。" +
+          jp("の ファイルを 選[えら]んでね。") +
           closeBtn(),
       );
       return;
@@ -381,7 +392,15 @@ function confirmImport(x, personal = false) {
             q.s === 1
               ? generate(q.grade, q.g, q.id, q.seed)
               : bank.find((v) => v.id === q.id);
-          if (!original || JSON.stringify(q) !== JSON.stringify(original))
+          if (original && JSON.stringify(q) === JSON.stringify(original))
+            continue;
+          // Accept only an exact match to a previously shipped question.
+          const legacy =
+            Object.hasOwn(legacyReadings, q.id) && legacyReadings[q.id];
+          if (
+            !legacy ||
+            JSON.stringify(q) !== JSON.stringify({ ...original, ...legacy })
+          )
             throw Error();
         }
       }
@@ -389,7 +408,7 @@ function confirmImport(x, personal = false) {
     pending = x;
     const message = personal
       ? "<h2>" +
-        jp("一人[ひとり]分[ぶん]を もどす") +
+        jp("一人[ひとり]分[ぶん]を 復元[ふくげん]する") +
         "</h2><p>" +
         jp("今[いま]の") +
         "「" +
@@ -397,19 +416,21 @@ function confirmImport(x, personal = false) {
         "」さんの データを<br>「" +
         esc(x.player.name) +
         "」さんの データに " +
-        jp("入[い]れかえますか？") +
+        jp("入[い]れ替[か]えますか？") +
         "</p><p>" +
-        jp("ほかの 人[ひと]の データは そのままです。") +
+        jp("他[ほか]の 人[ひと]の データは そのままです。") +
         "</p>"
-      : "<p>" + jp("全員[ぜんいん]の データを 入[い]れかえますか？") + "</p>";
+      : "<p>" +
+        jp("全員[ぜんいん]の データを 入[い]れ替[か]えますか？") +
+        "</p>";
     pop(
       message +
         closeBtn() +
         btn(
           "restore",
           personal
-            ? jp("一人[ひとり]分[ぶん]を 入[い]れかえる")
-            : jp("全員[ぜんいん]を 入[い]れかえる"),
+            ? jp("一人[ひとり]分[ぶん]を 入[い]れ替[か]える")
+            : jp("全員[ぜんいん]を 入[い]れ替[か]える"),
           "primary",
         ),
     );
@@ -479,7 +500,7 @@ async function start(from, review = false) {
         )
       ) {
         r = null;
-        pop(jp("問題[もんだい]が たりません。") + closeBtn());
+        pop(jp("問題[もんだい]が 足[た]りません。") + closeBtn());
         return;
       }
   p.log.unshift(r);
@@ -495,10 +516,10 @@ function tick() {
   if (time.dataset.seconds !== seconds) {
     time.dataset.seconds = seconds;
     time.innerHTML = jp(
-      remaining ? seconds + "秒[びょう]" : "さい後[ご]の 問題[もんだい]",
+      remaining ? seconds + "秒[びょう]" : "最後[さいご]の 問題[もんだい]",
     );
     if (!remaining && document.querySelector("#next"))
-      document.querySelector("#next").innerHTML = jp("けっかを 見[み]る");
+      document.querySelector("#next").innerHTML = jp("結果[けっか]を 見[み]る");
   }
 }
 setInterval(tick, 150);
@@ -514,8 +535,13 @@ async function next() {
     result(0);
     return;
   }
-  const source = queue.shift(),
-    q = source?.q || nextQuestion(p, r);
+  const source = queue.shift();
+  let q = source?.q || nextQuestion(p, r);
+  // Keep old attempts intact in history. Reviews use the updated choices.
+  if (source && q.title === "よみかたは？") {
+    const id = q.id === "read-大きい" ? "read-大きな" : q.id;
+    q = bank.find((item) => item.id === id) ?? q;
+  }
   const x = {
     id: uid(),
     source: source?.id,
@@ -570,7 +596,7 @@ function problem(q) {
     '</small><h2 class="question">' +
     lesson(q, "q", true) +
     "</h2>" +
-    diagram(q.fig, r.grade)
+    diagram(q.fig)
   );
 }
 function play() {
@@ -580,21 +606,21 @@ function play() {
 
   let html =
     "<header>" +
-    btn("leave", sym("home") + "もどる", "glass") +
+    btn("leave", sym("home") + jp("戻[もど]る"), "glass") +
     "<strong>" +
     icon(q.s) +
     subjectText(q.s) +
     " ・ " +
     jp(r.rows.length + "問[もん]目[め]") +
     '</strong><b id="time" class="glass">' +
-    (r.review ? jp("ふく習[しゅう]") : "") +
+    (r.review ? jp("復習[ふくしゅう]") : "") +
     '</b></header><section class="panel quiz"><div>' +
     problem(q) +
     "</div><div>";
   if (x.paid)
     html +=
       '<div class="correct"><b>' +
-      jp("◯ 正[せい]かい！") +
+      jp("◯ 正解[せいかい]！") +
       '</b><span><i class="coin c' +
       q.s +
       '">★</i> +' +
@@ -604,7 +630,7 @@ function play() {
       "</h3>" +
       lesson(q, "why") +
       '</div><button class="primary wide" data-act="next" id="next">' +
-      jp(r.review && !queue.length ? "けっかを 見[み]る" : "次[つぎ]へ") +
+      jp(r.review && !queue.length ? "結果[けっか]を 見[み]る" : "次[つぎ]へ") +
       " ›</button>";
   else {
     html +=
@@ -780,17 +806,17 @@ function label(l) {
   return (
     gradeText(l.grade) +
     " " +
-    subjectText(l.mode, l.grade) +
+    subjectText(l.mode) +
     " " +
-    jp(l.review ? "ふく習[しゅう]" : l.sec + "秒[びょう]", l.grade) +
+    jp(l.review ? "復習[ふくしゅう]" : l.sec + "秒[びょう]") +
     " " +
-    (l.status === "done" ? "" : jp("（と中[ちゅう]）", l.grade))
+    (l.status === "done" ? "" : jp("（途中[とちゅう]）"))
   );
 }
 function history() {
   r = null;
   page(
-    jp("記[き]ろく・ふく習[しゅう]"),
+    jp("記録[きろく]・復習[ふくしゅう]"),
     p.log
       .map((l, i) =>
         btn(
@@ -803,7 +829,7 @@ function history() {
           "wide",
         ),
       )
-      .join("") || jp("まだ 記[き]ろくが ありません。"),
+      .join("") || jp("まだ 記録[きろく]が ありません。"),
     "history",
   );
 }
@@ -815,15 +841,20 @@ function awardText(name) {
     りか: "理科[りか]",
     しゃかい: "社会[しゃかい]",
     いっぱつ: "一[いっ]発[ぱつ]",
-    せいかい: "正[せい]かい",
+    せいかい: "正解[せいかい]",
     べんきょう: "勉[べん]強[きょう]",
     "した ひ": "した 日[ひ]",
     もん: "問[もん]",
-    さいご: "さい後[ご]",
+    さいご: "最後[さいご]",
     うわぎ: "上[うわ]着[ぎ]",
-    きねん: "記[き]ねん",
-    ほんだな: "本[ほん]だな",
+    きねん: "記念[きねん]",
+    ほんだな: "本棚[ほんだな]",
     へや: "部屋[へや]",
+    れんぞく: "連続[れんぞく]",
+    かみかざり: "髪[かみ]飾[かざ]り",
+    まほう: "魔法[まほう]",
+    つえ: "杖[つえ]",
+    かざり: "飾[かざ]り",
     かぐ: "家[か]具[ぐ]",
   };
   for (const [kana, marked] of Object.entries(words))
@@ -836,9 +867,10 @@ function badge(i, j) {
     awardText(axes[i]) +
     " × " +
     marks[j] +
-    "<br>４しゅるい × " +
+    "<br>" +
+    jp("４種類[しゅるい] × ") +
     amount +
-    "まい " +
+    jp("枚[まい] ") +
     (item ? "＋ " + awardText(item) : "")
   );
 }
@@ -846,7 +878,7 @@ function awards() {
   page(
     "クリアゲッター",
     "<p>" +
-      jp("10問[もん] れんぞくまで あと ") +
+      jp("10問[もん] 連続[れんぞく]まで あと ") +
       (10 - p.run) +
       jp(" 問[もん]") +
       "</p>" +
@@ -863,7 +895,7 @@ function awards() {
                 (n, j) =>
                   "<p>" +
                   (p.stats[i] >= n
-                    ? "★ たっせい！"
+                    ? jp("★ 達成[たっせい]！")
                     : "あと " + (n - p.stats[i])) +
                   "　" +
                   badge(i, j) +
@@ -885,7 +917,9 @@ function result(i) {
     Math.max(0, Math.floor(((r.end || r.last || r.start) - r.start) / 1000)) ||
     0;
   page(
-    jp(r.review ? "ふく習[しゅう]の けっか" : "クエストの 記[き]ろく"),
+    jp(
+      r.review ? "復習[ふくしゅう]の 結果[けっか]" : "クエストの 記録[きろく]",
+    ),
     "<h3>" +
       label(r) +
       '</h3><div class="stats"><span>' +
@@ -893,11 +927,11 @@ function result(i) {
       "<b>" +
       r.rows.length +
       "</b></span><span>" +
-      jp("一[いっ]発[ぱつ]正[せい]かい") +
+      jp("一[いっ]発[ぱつ]正解[せいかい]") +
       "<b>" +
       first +
       "</b></span><span>" +
-      jp("とき直[なお]し") +
+      jp("解[と]き直[なお]し") +
       "<b>" +
       wrong +
       "</b></span></div>" +
@@ -906,7 +940,7 @@ function result(i) {
       r.rows.reduce((n, x) => n + x.tries.length, 0) +
       jp(" 回[かい]") +
       "<br>" +
-      jp("まちがい・入力[にゅうりょく]ミスの あった 問題[もんだい] ") +
+      jp("間違[まちが]い・入力[にゅうりょく]ミスの あった 問題[もんだい] ") +
       r.rows.filter((x) => x.tries.some((t) => !t.ok)).length +
       jp(" 問[もん]") +
       "<br>" +
@@ -920,13 +954,13 @@ function result(i) {
       "</p>" +
       btn(
         "review",
-        jp("ふく習[しゅう]する（" + wrong + "問[もん]）"),
+        jp("復習[ふくしゅう]する（" + wrong + "問[もん]）"),
         "primary wide",
         !wrong,
       ) +
       btn("replay", jp("もう一[いち]度[ど] プレイ"), "wide") +
       "<h3>" +
-      jp("正[せい]かいコイン") +
+      jp("正解[せいかい]コイン") +
       "</h3>" +
       coins(r.gain, true) +
       (r.badges.length
@@ -947,7 +981,11 @@ function result(i) {
         .map(
           (x, j) =>
             "<details><summary>" +
-            (x.paid ? (x.tries.length === 1 ? "○" : "△") : "みかんりょう") +
+            (x.paid
+              ? x.tries.length === 1
+                ? "○"
+                : "△"
+              : jp("未完了[みかんりょう]")) +
             " " +
             (j + 1) +
             "　" +
@@ -975,7 +1013,7 @@ function result(i) {
             "</details>",
         )
         .join("") +
-      btn("history", jp("記[き]ろくへ"), "wide"),
+      btn("history", jp("記録[きろく]へ"), "wide"),
     "result",
   );
 }
@@ -1031,7 +1069,10 @@ async function action(a, k) {
         db.transaction("game").objectStore("game").get(key),
       );
       if (!saved)
-        return pop(jp("もどす 前[まえ]の データは ありません。") + closeBtn());
+        return pop(
+          jp("復元[ふくげん]する 前[まえ]の データは ありません。") +
+            closeBtn(),
+        );
       return confirmImport(saved, personal);
     }
     case "restore": {
@@ -1067,9 +1108,11 @@ async function action(a, k) {
       return pop(
         "<h3>" +
           jp("ここで 終[お]わる？") +
-          "</h3><p>もらった コインは のこるよ。</p>" +
+          "</h3><p>" +
+          jp("もらった コインは 残[のこ]るよ。") +
+          "</p>" +
           btn("quit", jp("終[お]わる")) +
-          btn("close", "つづける", "primary"),
+          btn("close", jp("続[つづ]ける"), "primary"),
       );
     case "quit":
       r.status = "quit";
@@ -1114,7 +1157,7 @@ document.onclick = async (e) => {
 async function offline() {
   const el = document.querySelector("#offline");
   if (location.protocol === "file:") {
-    el.textContent = "✦ ローカルばん";
+    el.innerHTML = jp("✦ ローカル版[ばん]");
     return;
   }
   if (!navigator.serviceWorker) return;
@@ -1125,7 +1168,7 @@ async function offline() {
     await navigator.serviceWorker.ready;
     if (reg.active) el.innerHTML = jp("✦ オフラインで 遊[あそ]べます");
   } catch {
-    el.innerHTML = jp("オフラインの じゅんびが できませんでした");
+    el.innerHTML = jp("オフラインの 準備[じゅんび]が できませんでした");
   }
 }
 init().catch(failure);
