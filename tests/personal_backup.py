@@ -40,6 +40,7 @@ with sync_playwright() as pw:
     click("players")
     page.fill("#name", "ゆき")
     click("add")
+    click("grade:6")
     play_one()
     original = players()
     click("settings")

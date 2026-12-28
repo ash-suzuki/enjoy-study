@@ -315,6 +315,28 @@ dialog {
 .grades button:nth-child(3) .value {
   color: #008469;
 }
+.grades button:nth-child(4) .value {
+  color: #b35309;
+}
+.grades button:nth-child(5) .value {
+  color: #8641b3;
+}
+.grades button:nth-child(6) .value {
+  color: #007989;
+}
+@media (min-width: 641px) {
+  .grades {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .start .grades button {
+    min-width: 0;
+    font-size: clamp(12px, 1.23vw, 15px);
+    gap: 2px;
+    padding-inline: 1px;
+    border-radius: 13px;
+  }
+}
 .chosen {
   border: 2px solid var(--tone, #8c69d8);
   background: var(--tint, #f1eaff);
@@ -1131,7 +1153,7 @@ button.primary:disabled {
     padding-bottom: 5px;
   }
   .brand {
-    margin-block: min(14vw, 7svh) min(10vw, 4svh);
+    margin-block: min(12vw, 4svh) min(8vw, 2svh);
   }
   .start h2 {
     margin: 4px 0;
@@ -1199,4 +1221,24 @@ dialog fieldset input {
   width: 100%;
   margin-top: 6px;
   font-size: 0.9em;
+}
+
+.quiz .figure.locate,
+.list .figure.locate {
+  max-height: clamp(210px, 34svh, 340px);
+  background: #eef8ff;
+  border-radius: 14px;
+}
+.quiz:has(.locate) .choices {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+@media (min-width: 760px) and (max-height: 750px) {
+  .quiz .figure.locate {
+    max-height: 32svh;
+  }
+}
+
+.tested {
+  color: #b51d45;
+  border-bottom: 0.08em solid currentColor;
 }

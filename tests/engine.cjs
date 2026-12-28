@@ -10,6 +10,37 @@ function test(assert) {
     assert.equal(q.opts.filter((v) => judge(q, [v]).ok).length, 1);
     assert(q.why);
   }
+  // Upgrading in mid-pass adds each new item only once and preserves the
+  // order of the old remainder, including after restoring a previous backup.
+  for (const s of [0, 3]) {
+    const p = profile("returning");
+    const grade = 4;
+    const eligible = bank.filter(
+      (q) => q.grade <= grade && q.s === s && q.g === 0,
+    );
+    const old = eligible
+      .filter((q) => !q.practice)
+      .slice(-3)
+      .map((q) => q.id);
+    const added = eligible.filter((q) => q.practice).map((q) => q.id);
+    const bag = { ids: [...old] };
+    p.orders[grade + "-" + s] = {
+      last: [],
+      queue: [
+        [s, 0],
+        [s, 0],
+      ],
+      bags: { [s + "-0"]: bag },
+    };
+    const get = () => nextQuestion(p, { grade, mode: s }).id;
+    const upgraded = [get(), get(), ...bag.ids];
+    assert.equal(upgraded.length, added.length + old.length);
+    assert.deepEqual(new Set(upgraded), new Set([...added, ...old]));
+    assert.deepEqual(
+      upgraded.filter((id) => old.includes(id)),
+      old,
+    );
+  }
   const numeric = { ans: ["3/2"] };
   for (const x of ["1.5", "3/2", "1と2分の1", "1 1/2", "2分の3"])
     assert(judge(numeric, [x]).ok, x);
@@ -18,12 +49,39 @@ function test(assert) {
   assert(judge(numeric, ["1/0"]).error);
   assert(!judge({ ans: ["2", "1"] }, ["2/1", "1"]).ok);
   let n = 0;
-  for (let grade = 1; grade <= 3; grade++) {
+  assert.deepEqual(grades, [1, 2, 3, 4, 5, 6]);
+  for (const grade of grades) {
+    const fresh = profile("new");
+    for (let i = 0; i < 16; i++) {
+      assert.equal(nextQuestion(fresh, { grade, mode: 4 }).grade, grade);
+    }
     for (let g = 0; g < 4; g++) {
       const set = new Set();
       for (const id of templates[g][grade - 1])
         for (let seed = 0; seed < 500; seed++) {
           const q = generate(grade, g, id, seed * 27011);
+          const [kind, x, y, z, k] = q.fig ?? [];
+          if (kind === "table" && id === "表") {
+            assert.equal(q.ans[0], String(y * k));
+            const values = Array.from(
+              diagram(q.fig).matchAll(/<text [^>]*>([0-9]+)<\/text>/g),
+              (m) => m[1],
+            );
+            assert.equal(values[1], q.ans[0]);
+          }
+          if (kind === "height") {
+            assert.equal(Number(q.ans[0]), ((x + z) * y) / 2);
+            if (id === "台形") assert.notEqual(x, z);
+          }
+          if (kind === "trend")
+            assert.equal(Number(q.ans[0]), id === "折線" ? y : y - x);
+          if (id === "余") {
+            const [dividend, divisor] = q.q.split(" ÷ ").map(Number);
+            assert.deepEqual(q.ans, [
+              String(Math.floor(dividend / divisor)),
+              String(dividend % divisor),
+            ]);
+          }
           if (q.opts) {
             assert.equal(new Set(q.opts).size, 4);
             assert.equal(q.opts.filter((v) => judge(q, [v]).ok).length, 1);

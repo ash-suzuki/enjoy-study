@@ -1,6 +1,6 @@
 // The choice keys, generated questions and imported history stay in their
 // original spelling. Only the display layer interprets the reading marks.
-const readingMark = /([一-龥]+)\[([ぁ-ん]+)\]/g;
+const readingMark = /([一-龥々]+)\[([ぁ-ん]+)\]/g;
 const ruby = (word, reading) =>
   "<ruby>" + word + "<rt>" + reading + "</rt></ruby>";
 function jp(source, prompt = false) {
@@ -71,6 +71,7 @@ const mathWords = new Map(
     .map((word) => [word.replace(readingMark, "$2"), word]),
 );
 function mathReading(raw, number = "") {
+  if (String(raw).includes("[")) return raw;
   return String(raw).replace(/[ぁ-ん]+/g, (token, i, text) => {
     const before = text.slice(0, i).trimEnd() || number;
     if (/^(?:ふん|ぷん)/.test(token) && /\d$/.test(before))
@@ -88,15 +89,25 @@ function mathReading(raw, number = "") {
 }
 function lesson(q, field, prompt = false) {
   if (q.s === 1) return jp(mathReading(q[field]), prompt);
-  const text = lessonText[q.id] ?? {
-    title: "読[よ]み方[かた]は？",
-    q: q.q,
-    why:
-      "「" +
-      q.ans[0] +
-      "」と 読[よ]むよ。声[こえ]に 出[だ]して 読[よ]んでみよう。",
-  };
-  return jp(text[field], prompt);
+  const text =
+    lessonText[q.id] ??
+    (q.title === "よみかたは？"
+      ? {
+          title: "読[よ]み方[かた]は？",
+          q: q.q,
+          why:
+            "「" +
+            q.ans[0] +
+            "」と 読[よ]むよ。声[こえ]に 出[だ]して 読[よ]んでみよう。",
+        }
+      : q);
+  const html = jp(text[field], prompt);
+  if (q.practice === "sound" && field === "q")
+    return html.replace(
+      /「([^「」<>]+)」/,
+      '<strong class="tested">$1</strong>',
+    );
+  return html;
 }
 function choice(q, value) {
   if (q.s === 1) return jp(mathReading(value));

@@ -1,6 +1,6 @@
 const scope = self.registration.scope;
 const prefix = "hoshisaki-" + scope + "-";
-const key = prefix + "16";
+const key = prefix + "18";
 const files = [
   "index.html",
   "manifest.webmanifest",

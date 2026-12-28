@@ -235,7 +235,7 @@ function home() {
       '<section class="panel start"><h2>' +
       jp("学年[がくねん]") +
       '</h2><div class="grid grades">' +
-      [1, 2, 3]
+      grades
         .map((n) =>
           btn("grade:" + n, gradeText(n), n === p.grade ? "chosen" : ""),
         )
@@ -372,7 +372,7 @@ function confirmImport(x, personal = false) {
         typeof u.sound !== "boolean" ||
         !Array.isArray(u.coins) ||
         !Array.isArray(u.stats) ||
-        ![1, 2, 3].includes(u.grade) ||
+        !grades.includes(u.grade) ||
         !range(5).includes(u.mode) ||
         !(Number.isInteger(u.sec) && u.sec >= 10 && u.sec <= 600) ||
         !Array.isArray(u.log) ||
@@ -390,7 +390,7 @@ function confirmImport(x, personal = false) {
         throw Error();
       for (const [key, d] of Object.entries(u.orders)) {
         if (
-          !/^[123]-[01234]$/.test(key) ||
+          !/^[1-6]-[0-4]$/.test(key) ||
           !Array.isArray(d.last) ||
           !Array.isArray(d.queue) ||
           d.queue.some(
@@ -413,7 +413,7 @@ function confirmImport(x, personal = false) {
           !Array.isArray(l.badges) ||
           !Number.isInteger(l.sec) ||
           !range(5).includes(l.mode) ||
-          ![1, 2, 3].includes(l.grade) ||
+          !grades.includes(l.grade) ||
           ![...l.bonus, ...l.gain].every(Number.isSafeInteger) ||
           !l.badges.every((id) => /^(?:[0-9]|1[012])-[0-6]$/.test(id))
         )
@@ -437,15 +437,13 @@ function confirmImport(x, personal = false) {
             throw Error();
           if (
             q.s === 1 &&
-            (![1, 2, 3].includes(q.grade) ||
+            (!grades.includes(q.grade) ||
               !templates[q.g][q.grade - 1].includes(q.id) ||
               !Number.isInteger(q.seed))
           )
             throw Error();
           const original =
-            q.s === 1
-              ? generate(q.grade, q.g, q.id, q.seed)
-              : bank.find((v) => v.id === q.id);
+            q.s === 1 ? generate(q.grade, q.g, q.id, q.seed) : byId.get(q.id);
           const saved = JSON.stringify(q);
           if (original && saved === JSON.stringify(original)) continue;
           // The fourth option was appended. Earlier backups stored only the first three.
@@ -641,16 +639,18 @@ async function next() {
   // Keep old attempts intact in history. Reviews use the updated choices.
   if (source && q.opts) {
     const id = q.id === "read-大きい" ? "read-大きな" : q.id;
-    q =
-      q.s === 1
-        ? generate(q.grade, q.g, id, q.seed)
-        : (bank.find((item) => item.id === id) ?? q);
+    q = q.s === 1 ? generate(q.grade, q.g, id, q.seed) : (byId.get(id) ?? q);
   }
   const x = {
     id: uid(),
     source: source?.id,
     q,
-    opts: q.opts ? shuffle(q.opts) : null,
+    opts:
+      q.fig?.[0] === "locate"
+        ? q.opts.slice()
+        : q.opts
+          ? shuffle(q.opts)
+          : null,
     paid: 0,
     tries: [],
   };

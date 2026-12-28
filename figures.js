@@ -68,6 +68,187 @@ function diagram(fig) {
   const colors = ["#f993ad", "#84c8ff", "#82e0bb"],
     labels = ["あか", "あお", "みどり"];
   switch (type) {
+    case "locate": {
+      const targets = fig.slice(1);
+      const paths = japan.map(
+        (entry, i) =>
+          `<path d="${entry[4]}" fill="${targets.includes(i + 1) ? "#f04964" : "#9fdcc5"}"/>`,
+      );
+      const markers = targets.map((n, i) => {
+        const [, x, y] = japan[n - 1];
+        return `<g transform="translate(${x} ${y})" stroke="#8b1744" stroke-width="14">
+          <circle r="83" fill="none"/>
+          <path d="M-62,-56L-168,-150" stroke-width="21"/>
+          <circle cx="-209" cy="-186" r="114" fill="#8b1744" stroke="white"/>
+          <text x="-209" y="-124" text-anchor="middle" font-weight="bold" font-size="173" fill="white" stroke="none">${"ABCD"[i]}</text>
+        </g>`;
+      });
+      return `<svg class="figure locate" role="img" aria-label="にほんの ちず。Aから Dの あかい ばしょを みくらべよう" viewBox="-50 -112 2360 2590" stroke="#416f85" stroke-width="7" stroke-linejoin="round">
+        ${paths.join("")}${markers.join("")}</svg>`;
+    }
+    case "pref": {
+      label = "にほんの りゃくずと かくだいず。あかい ところを えらぼう";
+      h = 150;
+      const target = japan[Number(a) - 1],
+        [, x, y, size] = target;
+      const extent = Math.max(245, size * 1.55);
+      // Bounds are in km. The right panel enlarges the mainland or largest island.
+      function region(left, box, zoom) {
+        const paths = japan
+          .map((entry) => {
+            if (entry === target) return "";
+            if (
+              zoom &&
+              (Math.abs(entry[1] - x) > extent / 2 + entry[3] ||
+                Math.abs(entry[2] - y) > extent / 2 + entry[3])
+            )
+              return "";
+            return `<path d="${entry[4]}"/>`;
+          })
+          .join("");
+        const focus = zoom
+          ? ""
+          : `<circle cx="${x}" cy="${y}" r="${Math.max(100, size * 0.6)}" fill="none" stroke="#d43256" stroke-width="19"/>`;
+        return `<svg x="${left}" y="3" width="144" height="144" viewBox="${box}" overflow="hidden" fill="#9fdcc5" stroke="#416f85" stroke-width="${zoom ? extent / 240 : 7}" stroke-linejoin="round">${paths}<path d="${target[4]}" fill="#f04964" stroke="#aa1b44"/>${focus}</svg>`;
+      }
+      body =
+        rect(3, 3, 144, 144, "#eef8ff") +
+        rect(153, 3, 144, 144, "#eef8ff") +
+        region(3, "-125 -85 2600 2600", false) +
+        region(
+          153,
+          [x - extent / 2, y - extent / 2, extent, extent].join(" "),
+          true,
+        ) +
+        text(20, 22, "N") +
+        line(20, 27, 20, 43) +
+        line(16, 31, 20, 27) +
+        line(24, 31, 20, 27);
+      break;
+    }
+    case "tiles":
+      label = "あおい ます";
+      [a, b].forEach((count, i) => {
+        for (let j = 0; j < 10; j++)
+          body += rect(
+            20 + j * 26,
+            32 + i * 26,
+            25,
+            25,
+            j < count ? colors[1] : "white",
+          );
+      });
+      break;
+    case "height": {
+      label = "ていへんと たかさ";
+      const scale = Math.min(180 / Math.max(a, c), 80 / b),
+        top = 98 - b * scale;
+      const x = 135 - (Math.max(a, c) * scale) / 2;
+      body =
+        `<path fill="#d7ecff" d="M${x} 98h${a * scale}L${x + 34 + c * scale} ${top}h-${c * scale}Z"/>` +
+        `<path stroke-dasharray="4 3" d="M${x + 34} ${top}V98"/>` +
+        rect(x + 34, 91, 7, 7, "white") +
+        rect(x + 25, (top + 98) / 2 - 9, 18, 18, "white") +
+        text(x + 34, (top + 98) / 2 + 5, b) +
+        text(x + (a * scale) / 2, 115, a) +
+        (c ? text(x + 34 + (c * scale) / 2, top - 5, c) : "");
+      break;
+    }
+    case "angle": {
+      label = "ちょくせんと かく";
+      const t = (a * Math.PI) / 180;
+      body =
+        line(28, 100, 272, 100) +
+        line(150, 100, 150 + 85 * Math.cos(t), 100 - 85 * Math.sin(t)) +
+        `<path fill="#c4e3ff" d="M150 100h33A33 33 0 0 0 ${150 + 33 * Math.cos(t)} ${100 - 33 * Math.sin(t)}Z"/>` +
+        text(150 + 64 * Math.cos(t / 2), 104 - 64 * Math.sin(t / 2), a + "°") +
+        text(150 - 64 * Math.sin(t / 2), 104 - 64 * Math.cos(t / 2), "?");
+      break;
+    }
+    case "cross":
+      label = "ふたつの ぎょうと れつ";
+      ["", 1, 2, "A", a, b, "B", c, k].forEach((v, i) => {
+        const x = 45 + (i % 3) * 70,
+          y = 8 + Math.floor(i / 3) * 34;
+        body +=
+          rect(x, y, 70, 34, i < 3 || i % 3 === 0 ? "#ede4ff" : "white") +
+          text(x + 35, y + 22, v);
+      });
+      break;
+    case "trend": {
+      label = "きおんの へんか";
+      h = 164;
+      for (let i = 0; i <= 30; i += 10)
+        body +=
+          line(44, 130 - 4 * i, 272, 130 - 4 * i) +
+          text(21, 135 - 4 * i, i + "℃");
+      const xs = [75, 150, 225],
+        ys = [a, b, c].map((n) => 130 - 4 * n);
+      for (let i = 0; i < 3; i++) {
+        if (i) body += line(xs[i - 1], ys[i - 1], xs[i], ys[i]);
+        body +=
+          circle(xs[i], ys[i], 4, colors[0]) +
+          rect(xs[i] - 14, ys[i] - 24, 28, 18, "white") +
+          text(xs[i], ys[i] - 10, [a, b, c][i]) +
+          text(xs[i], 153, 8 + 4 * i + ":00");
+      }
+      break;
+    }
+    case "strip":
+    case "pie": {
+      label = "わりあい";
+      const t = (a * Math.PI) / 5;
+      body =
+        type === "strip"
+          ? rect(20, 38, 260, 42, "#eeeaf9") +
+            rect(20, 38, 26 * a, 42, colors[1])
+          : circle(104, 60, 54, "#eeeaf9") +
+            `<path fill="${colors[1]}" d="M104 60V6A54 54 0 ${a > 5 ? 1 : 0} 1 ${104 + 54 * Math.sin(t)} ${60 - 54 * Math.cos(t)}Z"/>`;
+      const y = type === "strip" ? 95 : 53;
+      body += rect(182, y, 15, 15, colors[1]) + text(229, y + 13, a * 10 + "%");
+      break;
+    }
+    case "lever":
+      label = "てこの つりあい";
+      body =
+        `<path fill="#eedafa" d="M150 39L126 105H174Z"/>` +
+        line(24, 39, 276, 39) +
+        line(42, 39, 42, 73) +
+        line(222, 39, 222, 73) +
+        rect(23, 73, 38, 29, colors[1]) +
+        rect(203, 73, 38, 29, colors[0]) +
+        text(42, 92, "20 g") +
+        text(222, 92, "?") +
+        text(92, 22, "30 cm") +
+        text(187, 22, "20 cm");
+      break;
+    case "sprout":
+      label = "たねの はつが じっけん";
+      ["A", "B", "C"].forEach((v, i) => {
+        const x = 18 + 94 * i;
+        body +=
+          text(x + 35, 19, v) +
+          rect(x, 33, 70, 52, "#f1f9ff") +
+          rect(x + 1, 68, 68, 16, i === 1 ? "#fff9eb" : "#9ed8ff") +
+          `<ellipse cx="${x + 34}" cy="62" rx="12" ry="8" fill="#c37645"/>` +
+          text(x + 35, 105, i === 2 ? "5℃" : "25℃");
+      });
+      break;
+    case "strata":
+      label = "ちそうの かさなり";
+      ["A", "B", "C"].forEach((v, i) => {
+        body +=
+          rect(36, 10 + i * 32, 228, 32, ["#ffdfbb", "#d7d8e4", "#f0c2a4"][i]) +
+          text(56, 31 + i * 32, v);
+        for (let j = 0; j < 15; j++)
+          body += circle(
+            80 + j * 12,
+            25 + i * 32 + Math.sin(j * 4) * 6,
+            i === 2 ? 4 : 1.5,
+            i === 1 ? "#786fa1" : "#fff9ea",
+          );
+      });
+      break;
     case "map":
       label = "まちの えちず";
       body =
@@ -291,7 +472,7 @@ function diagram(fig) {
           return (
             text(60, y + 4, labels[i]) +
             (type === "table"
-              ? rect(115, y - 19, 100, 27, "white") + text(165, y, n)
+              ? rect(115, y - 19, 100, 27, "white") + text(165, y, n * k)
               : range(n)
                   .map((j) => circle(108 + j * 20, y - 5, 8, colors[i]))
                   .join(""))

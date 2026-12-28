@@ -17,7 +17,7 @@ with sync_playwright() as pw:
       const base = markup => markup.replace(/<rt>.*?<\/rt>|<[^>]+>/g, "");
       let count = 0;
       const original = JSON.stringify(bank);
-      for (const grade of [1, 2, 3]) {
+      for (const grade of grades) {
         // The grade changes the question pool, never the displayed spelling.
         p.grade = grade;
         home();
@@ -27,7 +27,7 @@ with sync_playwright() as pw:
         check(base(jp("雨[あめ]と 雪[ゆき]と 氷[こおり]")) ===
           "雨と 雪と 氷", grade);
         r = {grade};
-        const questions = bank.filter(q => q.grade <= grade).concat(
+        const questions = bank.filter(q => q.grade === grade).concat(
           templates.flatMap((v,g) => v[grade-1].map(id => generate(grade,g,id,6534))));
         const blocks = [];
         for (const q of questions) {
@@ -38,12 +38,24 @@ with sync_playwright() as pw:
           const markup = [lesson(q,"title"),prompt,...options,explanation,solution(q)].join("");
           check(!/[\[\]{}]/.test(markup), q.q);
 
-          check(!/[一-龥]/.test(markup.replace(prompt,"").replace(/<ruby>.*?<\/ruby>/g,"")), markup);
-          if (q.title === "よみかたは？") {
+          const noRuby = s => s.replace(/<ruby>.*?<\/ruby>/g,"");
+          const reverse = ["write","pick"].includes(q.practice);
+          check(!/[一-龥]/.test(noRuby(lesson(q,"title")+explanation)), markup);
+          if(reverse) {
+            check(options.every((v,i)=>!v.includes("<rt>") && base(v)===q.opts[i]), q.id);
+            check(!solution(q).includes("<rt>"), q.id);
+          } else check(!/[一-龥]/.test(noRuby(options.join("")+solution(q))), q.id);
+          if (q.title === "よみかたは？" || q.practice === "special") {
             check(!prompt.includes("<rt>") && base(prompt) === q.q, prompt);
             check(options.every((v,i) => base(v) === q.opts[i]), options);
             const pattern = new RegExp("^" + q.q.replace(/[一-龥]+/g,"[ぁ-ん]+") + "$");
             check(q.opts.every(v => pattern.test(v)), [q.q,...q.opts]);
+          }
+          else if (q.practice === "sound") {
+            const target=prompt.match(/<strong class="tested">([^<>]+)<\/strong>/);
+            check(target && target[1][0]===q.id.split("-")[1], q.id);
+            check(!/[一-龥]/.test(noRuby(prompt.replace(target[0],""))),q.id);
+            check(q.opts.every(option=>option.endsWith(target[1].slice(1))),q.id);
           }
           else {
             const rest = prompt.replace(/<ruby>.*?<\/ruby>/g,"").replace(/「(海|林|走る|文)」/g, "");
@@ -54,6 +66,14 @@ with sync_playwright() as pw:
             check(options[q.opts.indexOf(q.ans[0])] === solution(q), q.id);
           }
           html.innerHTML = diagram(q.fig);
+          if(q.fig?.[0] === "pref") {
+            check(html.querySelectorAll('path[fill="#f04964"]').length===2,q.id);
+            if(q.practice!=="map") check(base(solution(q))===japan[q.fig[1]-1][0],q.id);
+          }
+          if(q.fig?.[0] === "locate") {
+            check(html.querySelectorAll('path[fill="#f04964"]').length===4,q.id);
+            check(base(html.innerHTML).trim().replace(/\s+/g,"")==="ABCD",q.id);
+          }
           for (const el of html.querySelectorAll("text")) {
             const chars = el.textContent.match(/[一-龥]/g) || [];
             check((!chars.length || el.querySelector("tspan")), el.outerHTML);
@@ -158,4 +178,4 @@ with sync_playwright() as pw:
     assert sorted(page.locator(".choices .jp").all_inner_texts()) == sorted(
         ["おおきな","すきな","げんきな","すてきな"])
     browser.close()
-    print(count, "grade/question combinations, readings, choices and wrapping OK")
+    print(count, "questions, readings, choices and wrapping OK")

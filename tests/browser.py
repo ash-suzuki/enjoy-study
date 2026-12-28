@@ -38,7 +38,7 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as tmp:
     click('settings')
     t.fill('#sec','600')
     click('apply')
-    for grade in [1,2,3]:
+    for grade in range(1,7):
         click('grade:'+str(grade))
         click('start')
         for j in range(16):
@@ -59,7 +59,7 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as tmp:
     click('settings')
     t.set_input_files('#import',data.value.path())
     click('restore')
-    assert t.evaluate('p.grade===3')
+    assert t.evaluate('p.grade===6')
     click('settings')
     click('undo')
     click('restore')
@@ -75,7 +75,7 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as tmp:
     ctx.set_offline(True)
     t.reload()
     t.wait_for_selector('.launch')
-    assert t.evaluate("p.name==='ゆき'&&p.stats[1]===49&&p.log[0].status==='quit'")
+    assert t.evaluate("p.name==='ゆき'&&p.stats[1]===97&&p.log[0].status==='quit'")
     click('history')
     click('result:1')
     click('replay')
@@ -83,5 +83,5 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as tmp:
     click('leave')
     click('quit')
     assert not errors,errors
-    print('All three grades, 16 genres, review, backup, restore, offline reload, replay OK')
+    print('All six grades, 16 genres, review, backup, restore, offline reload, replay OK')
     ctx.close()
