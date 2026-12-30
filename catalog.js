@@ -23,15 +23,15 @@ const series = ["cute", "cool", "natural", "pop"],
     outfit: 1024,
     wand: 768,
   },
-  v2Prices = { plant: 64, lamp: 192, grimoire: 320, desk: 1536, sofa: 2560 },
+  v2Prices = { plant: 64, lamp: 192, grimoire: 320, desk: 1536, sofa: 2560, bed: 768 },
   // Items in the same tier share a price. Keep earlier receipts valid.
   itemTiers = [
     ["plant"],
     ["lamp"],
     ["grimoire"],
     ["wand", "wallclock"],
-    ["desk"],
-    ["sofa"],
+    ["desk", "rug"],
+    ["sofa", "bed"],
     ["hourglass"],
     ["musicbox"],
     ["palace"],
@@ -113,16 +113,17 @@ const furniture = {
   musicbox: ["小鳥[ことり]の オルゴール", "small", 272, 300, "table"],
   palace: ["小[ちい]さな 宮殿[きゅうでん]", "small", 340, 376, "table"],
   desk: ["テーブル", "large", 500, 380, "desk"],
-  wallclock: ["壁時計[かべどけい]", "medium", 140, 265, "wallclock"],
+  wallclock: ["壁時計[かべどけい]", "medium", 88, 148, "wallclock"],
   chair: ["椅子[いす]", "medium", 225, 340, "floor"],
   book: ["本棚[ほんだな]", "medium", 345, 510, "book"],
-  bed: ["ベッド", "large", 610, 442, "bed"],
+  bed: ["ベッド", "large", 352, 480, "bed"],
+  rug: ["ラグ", "large", 1400, 354, "rug"],
   clock: ["時計[とけい]", "small", 138, 244, "wall"],
   picture: ["額縁[がくぶち]", "medium", 300, 241, "wall"],
   sofa: ["ソファ", "large", 588, 356, "sofa"],
 };
 const tableSlots = ["left", "center", "right"],
-  fixedSlots = ["desk", "sofa", "wallclock", "wand"],
+  fixedSlots = ["desk", "sofa", "wallclock", "bed", "rug", "wand"],
   onTable = (it) => it?.surface === "table",
   allowedAt = (it, key) =>
     tableSlots.includes(key)
@@ -183,7 +184,7 @@ function coreCatalog(owned = []) {
         height,
         surface,
         src: artFile(
-          ["desk", "sofa", "wallclock", "book", "bed"].includes(surface)
+          fixedSlots.includes(surface) || surface === "book"
             ? "replace-" + shape + (i ? "-" + i : "")
             : surface === "table" &&
                 (i || !["plant", "lamp", "grimoire"].includes(shape))
@@ -569,7 +570,7 @@ function upgradeRoom(u) {
   return true;
 }
 // Retain ownership, payment history and learning data when retiring wall/floor
-// positions or the two background-only replacements from earlier room saves.
+// positions or the bookshelf from earlier room saves.
 function upgradeInventory(u) {
   let changed = false;
   // Existing achievements grant the new gifts once. Preserve old purchases,
@@ -589,11 +590,9 @@ function upgradeInventory(u) {
     grantBadge(u, u.log[0], 0, 7);
     changed = true;
   }
-  for (const key of ["book", "bed"]) {
-    if (u.display && Object.hasOwn(u.display, key)) {
-      delete u.display[key];
-      changed = true;
-    }
+  if (u.display && Object.hasOwn(u.display, "book")) {
+    delete u.display.book;
+    changed = true;
   }
   if (Array.isArray(u.decor) && u.decor.length) {
     const all = catalog(u);

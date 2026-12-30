@@ -130,13 +130,15 @@ const tabNames = {
   desk: "テーブル",
   sofa: "ソファ",
   wallclock: furniture.wallclock[0],
+  bed: furniture.bed[0],
+  rug: furniture.rug[0],
   free: "床[ゆか]と壁[かべ]",
 };
 const itemCategory = (it) => (movable(it) ? "free" : it.surface);
 function categories(tab) {
   if (tab === "dress") return wardrobeOrder;
   if (tab === "shop") return [...wardrobeOrder, "items"];
-  const list = ["all", "wand", "table", "desk", "sofa", "wallclock"];
+  const list = ["all", "wand", "table", "desk", "sofa", "wallclock", "bed", "rug"];
   if (
     [...studio.all.values()].some(
       (it) => movable(it) && (!it.shape || !it.disabled) && owns(p, it),
@@ -160,6 +162,10 @@ function categoryIcon(key) {
       return tile(all.get("core/shop-desk/cool"));
     case "sofa":
       return tile(all.get("core/shop-sofa/natural"));
+    case "bed":
+      return tile(all.get("core/shop-bed/cute"));
+    case "rug":
+      return tile(all.get("core/shop-rug/pop"));
     case "wallclock":
       return tile(all.get("core/shop-wallclock/cool"));
     case "wand":
@@ -488,7 +494,9 @@ const roomCrops = {
   desk: [0, 555, 570, 620],
   table: [0, 617, 565, 383],
   sofa: [0, 340, 685, 520],
-  wallclock: [965, 100, 410, 475],
+  wallclock: [1021, 165, 300, 330],
+  bed: [1160, 320, 440, 650],
+  rug: [42, 685, 1516, 515],
   wand: [1070, 250, 500, 840],
 };
 function cameraTarget() {
@@ -509,6 +517,7 @@ function layoutRoom() {
   const cx = free.x + free.width / 2,
     cy = free.y + free.height / 2;
   const target = studio.zoom ? "whole" : cameraTarget();
+  stage.dataset.detail = target;
   stage.querySelector(".hero").hidden = !["whole", "hero"].includes(target);
   let scale, x, y;
   if (target === "hero") {

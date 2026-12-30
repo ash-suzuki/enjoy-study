@@ -134,7 +134,7 @@ with sync_playwright() as pw:
     assert page.evaluate("""() => {
       const all=[...coreCatalog().values()];
       return ["starter","shop","award"].map(source=>all.filter(it=>!it.disabled && it.source===source).length);
-    }""") == [4, 56, 30]
+    }""") == [4, 64, 30]
     assert page.evaluate("""() => {
       const user=profile("test"), run={badges:[],bonus:zeros()};
       axes.forEach((_,i)=>marksFor(i).forEach(m=>{user.stats[i]=m-1;count(user,run,i)}));
@@ -174,7 +174,7 @@ with sync_playwright() as pw:
     assert page.evaluate("""() => {
         const all=coreCatalog(),user=profile("お買い物");
         user.coins=Array(4).fill(1000000);
-        const old={plant:32,lamp:96,grimoire:160,wand:384,desk:768,sofa:1280};
+        const old={plant:32,lamp:96,grimoire:160,wand:384,desk:768,sofa:1280,bed:384};
         for(const it of all.values()){
           if(it.source!=="shop"||it.disabled||!it.width)continue;
           const shape=it.shape||it.kind, amount=16*3**itemTiers.findIndex(tier=>tier.includes(shape));
@@ -189,21 +189,21 @@ with sync_playwright() as pw:
           }
         }
         validateInventory(user);
-        return user.receipts.length===40;
+        return user.receipts.length===48;
     }""")
     # Each previous archive format has its own required image set.
-    for version in [3, 4]:
+    for version in [3, 4, 5]:
         assert page.evaluate("""async version => {
             const files={"data.json":fflate.strToU8(JSON.stringify({version:1,scope:"player",player:profile("旧版")}))};
             const images={};await addRoomImages(images);
-            const paths=version===3?v3StageFiles:v4StageFiles;
+            const paths=({3:v3StageFiles,4:v4StageFiles,5:v5StageFiles})[version];
             for(const path of paths) files[path]=images[path];
             const index={format_version:1,app:"manabi-ai",app_version:version,lesson_version:1,previous:false,files:[]};
             for(const [path,bytes] of Object.entries(files))
                 index.files.push({path,bytes:bytes.length,sha256:await hashBytes(bytes)});
             files["manifest.json"]=fflate.strToU8(JSON.stringify(index));
             const {data}=await readArchive(new Blob([fflate.zipSync(files,{level:0})]));
-            return paths.length===(version===3?49:100) && confirmImport(data,true,true);
+            return paths.length===({3:49,4:100,5:106})[version] && confirmImport(data,true,true);
         }""",version)
     # Earlier portable saves include a 22-file art set and the original five slots.
     assert page.evaluate("""async () => {
@@ -255,9 +255,9 @@ with sync_playwright() as pw:
     assert page.evaluate("""async () => {
         await Promise.all([...document.querySelectorAll('.room-dock img')].map(img=>img.decode()));
         const all=cardsFor("shop","all");
-        return all.every(it=>!it.width || ["wand","table","desk","sofa","wallclock"].includes(it.surface))
+        return all.every(it=>!it.width || ["wand","table","desk","sofa","wallclock","bed","rug"].includes(it.surface))
           && [...studio.all.values()].every(it=>it.source!=="award"||!it.width||allowedAt(it,onTable(it)?"left":it.surface))
-          && all.filter((it,i)=>i%4===0).map(it=>priceOf(it)/2).join(",")==="64,128,256,512,16,48,144,432,432,1296,3888,11664,34992,104976";
+          && all.filter((it,i)=>i%4===0).map(it=>priceOf(it)/2).join(",")==="64,128,256,512,16,48,144,432,432,1296,1296,3888,3888,11664,34992,104976";
     }""")
     # Use the scene's native display resolution for the tabletop artwork.
     assert page.evaluate("""async () => {
@@ -268,6 +268,38 @@ with sync_playwright() as pw:
             await img.decode();
             const width=tableFootprints[it.shape][0];
             if(img.naturalWidth!==width || img.naturalHeight!==Math.round(width*it.height/it.width))return false;
+        }
+        return true;
+    }""")
+    # Check all bed/rug combinations, including the standard painted variants.
+    assert page.evaluate("""async () => {
+        const all=studio.all, holder=document.createElement("div");
+        const spec=await (await fetch("room-v1.json")).json();
+        const choices=[undefined,...series];
+        for(const bed of choices)for(const rug of choices){
+          const display={wand:starterId("wand",0)};
+          if(bed)display.bed="core/shop-bed/"+bed;
+          if(rug)display.rug="core/shop-rug/"+rug;
+          holder.innerHTML=displayHTML(all, display, true);
+          for(const key of ["bed","rug"]){
+            const el=holder.querySelector("."+key), img=el.querySelector("img");
+            if(!!img!==!!display[key])return false;
+            if(!img)continue;
+            if(img.getAttribute("src")!==all.get(display[key]).src)return false;
+            await img.decode();
+            const [x,y,right,bottom]=spec[key].bounds;
+            if(roomPatches[key].join()!==[x,y,right-x,bottom-y].join() ||
+               img.naturalWidth!==right-x||img.naturalHeight!==bottom-y)return false;
+            const canvas=document.createElement("canvas");
+            canvas.width=img.naturalWidth;canvas.height=img.naturalHeight;
+            const ctx=canvas.getContext("2d");
+            ctx.drawImage(img,0,0);
+            if(ctx.getImageData(0,0,1,1).data[3] ||
+               ctx.getImageData(canvas.width/2,canvas.height/2,1,1).data[3]!==255)return false;
+          }
+          const children=[...holder.children];
+          if([".desk",".stand"].some(k=>children.indexOf(holder.querySelector(k))<=
+             children.indexOf(holder.querySelector(".rug"))))return false;
         }
         return true;
     }""")
@@ -367,15 +399,22 @@ with sync_playwright() as pw:
     page.keyboard.press("Escape")
     assert not page.locator(".wardrobe").count()
     click("rt:furnish")
-    assert not act("focusSlot:book").count() and not act("focusSlot:bed").count()
-    check_tabs(["すべて","杖","小物","テーブル","ソファ","壁時計"])
-    click("focusSlot:wallclock")
-    assert page.evaluate("studio.kind==='items' && cameraTarget()==='wallclock' && !p.display?.wallclock")
+    assert not act("focusSlot:book").count()
+    item_tabs=["すべて","杖","小物","テーブル","ソファ","壁時計","ベッド","ラグ"]
+    for w,h in [(320,568),(844,390),(768,1024),(1366,768),(390,844)]:
+        page.set_viewport_size({"width":w,"height":h})
+        check_tabs(item_tabs)
+        assert page.evaluate("() => {const g=document.querySelector('.goods');return g.scrollHeight<=g.clientHeight+1}"),(w,h)
+    for slot in ["bed","rug","wallclock"]:
+        if slot!="bed":
+            click("rt:furnish")
+        click("focusSlot:"+slot)
+        assert page.evaluate("slot=>studio.kind==='items' && cameraTarget()===slot && !p.display?.[slot]",slot)
     click("rt:furnish")
     click("quickShop:wand")
     assert page.evaluate("studio.kind==='items' && studio.all.get(studio.chosen).surface==='wand'")
     check_tabs(["腕飾り","髪飾り","靴","服","アイテム"])
-    assert page.locator('.goods button').count()==40
+    assert page.locator('.goods button').count()==48
     click("selectItem:core/shop-palace/cute")
     for width in (320,360,390,768):
         page.set_viewport_size({"width":width,"height":844})
@@ -456,12 +495,22 @@ with sync_playwright() as pw:
         u.display={book:u.owned[0],left:u.owned[1],bed:u.owned[2]};
         u.decor=[{item:u.owned[1],x:108,y:650,id:"2",front:false,stored:false}];
         validateInventory(u);
-        return !u.decor.length && Object.keys(u.display).join()==="left" &&
+        return !u.decor.length && Object.keys(u.display).join()==="left,bed" && u.display.bed===u.owned[2] &&
           !upgradeRoom(u) && u.receipts.length===3 && u.display.left===u.owned[1];
     }""")
     click("grade:6")
     click("mode:0")
     click("start")
+    # Earn enough for both new purchases via the regular rewards and ledger.
+    page.evaluate("""() => {
+        const current=r.rows.pop();
+        for(let i=0;i<60;i++){
+            const q=nextQuestion(p,r);
+            r.rows.push({...current,id:uid(),q,opts:q.opts.slice(),material:materialSource(q),tries:[]});
+            answer(p,r,q.ans);
+        }
+        r.rows.push(current);
+    }""")
     for i in range(60):
         click("pick:" + str(page.evaluate("r.rows.at(-1).opts.indexOf(r.rows.at(-1).q.ans[0])")))
         if i < 59:
@@ -544,6 +593,8 @@ with sync_playwright() as pw:
         ("wand","wand-0/cool","wand"),
         ("table","grimoire/cute","center"),
         ("wallclock","wallclock/cute","wallclock"),
+        ("bed","bed/cute","bed"),
+        ("rug","rug/cute","rug"),
         ("desk","desk/natural","desk"),
     ]:
         click("rt:shop")
@@ -571,7 +622,7 @@ with sync_playwright() as pw:
          for(const key of Object.keys(roomPatches)) display[key]="core/shop-"+key+"/"+theme;
          const placements=document.createElement("div");
          placements.innerHTML=displayHTML(all,display,true);
-         if(placements.querySelectorAll(".fixture").length!==6)return false;
+         if(placements.querySelectorAll(".fixture").length!==8)return false;
          for(const img of placements.querySelectorAll("img")){
             if(!stageFiles.includes(img.getAttribute('src')))return false;
          }
@@ -590,6 +641,21 @@ with sync_playwright() as pw:
     assert page.evaluate("!p.display.wallclock && p.display.desk && p.display.wand")
     click("mount:wallclock")
     assert page.locator(".stage .wallclock img").get_attribute("src")=="assets/room/replace-wallclock.webp"
+    for key in ["rug","bed"]:
+        click("part:"+key)
+        click("selectItem:core/shop-"+key+"/cute")
+        before_display=page.evaluate("p.display")
+        assert not act("focusSlot:wand").is_visible()
+        assert act("focusSlot:desk").is_visible()==(key=="bed")
+        click("zoom")
+        assert act("focusSlot:wand").is_visible() and act("focusSlot:desk").is_visible()
+        click("zoom")
+        click("unmount:"+key)
+        assert page.evaluate("p.display")=={k:v for k,v in before_display.items() if k!=key}
+        assert not page.locator(".stage ."+key+" img").count()
+        click("mount:"+key)
+        assert page.evaluate("p.display")==before_display
+        assert page.locator(".stage ."+key+" img").get_attribute("src")=="assets/room/replace-"+key+".webp"
     click("zoom")
     click("focusSlot:wand")
     click("unmount:wand")
@@ -620,7 +686,7 @@ with sync_playwright() as pw:
     click("unmount:left")
     page.reload()
     page.wait_for_selector(".launch")
-    assert page.evaluate("p.display.desk && p.display.wand && p.display.center && p.display.wallclock && p.receipts.length===9")
+    assert page.evaluate("p.display.desk && p.display.wand && p.display.center && p.display.wallclock && p.display.rug && p.display.bed && p.receipts.length===11")
     print("Sets, old saves, prize IDs, single-jewel payments, placement, wand, tabletop and reload OK")
 
     click("settings")
@@ -651,7 +717,7 @@ with sync_playwright() as pw:
     click("useItem")
     assert page.evaluate("p.decor.length===1 && !p.decor[0].stored && studio.kind==='free'")
     page.set_viewport_size({"width":320,"height":680})
-    check_tabs(["すべて","杖","小物","テーブル","ソファ","壁時計","床と壁"])
+    check_tabs(item_tabs+["床と壁"])
     page.set_viewport_size({"width":390,"height":844})
     click("depth")
     assert page.evaluate("p.decor[0].front")
@@ -700,7 +766,7 @@ with sync_playwright() as pw:
     full=download("archive")
     with zipfile.ZipFile(personal) as z:
         assert "assets/room/hero.webp" in z.namelist()
-        assert json.loads(z.read("manifest.json"))["app_version"]==5
+        assert json.loads(z.read("manifest.json"))["app_version"]==6
         assert len([n for n in z.namelist() if n.startswith("assets/")])==page.evaluate("stageFiles.length")+4
         assert json.loads(z.read("data.json"))["scope"]=="player"
         buf=io.BytesIO()
@@ -716,7 +782,7 @@ with sync_playwright() as pw:
     click("settings")
     page.set_input_files("#import-player",personal)
     click("restore")
-    assert page.evaluate("state.players.length===2 && p.addons[0].revision===2 && p.receipts.length===11 && p.display.wallclock && p.display.desk && p.display.center")
+    assert page.evaluate("state.players.length===2 && p.addons[0].revision===2 && p.receipts.length===13 && p.display.bed && p.display.rug && p.display.wallclock && p.display.desk && p.display.center")
     click("settings")
     previous=download("archive-player")
     page.set_input_files("#import-player",previous)

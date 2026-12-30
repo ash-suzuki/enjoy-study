@@ -8,6 +8,8 @@
   "perspective": {"vanishing_point":[800,395],"focal_length":1020,"eye_height_cm":135},
   "table_centers": [[146,852],[279,847],[408,838]],
   "stand": [1320,921],
-  "wallclock": {"center":[1171,333],"width":140,"height":265,"wall_distance_cm":470,"depth_cm":12},
+  "bed": {"bounds":[1248,430,1600,910]},
+  "rug": {"bounds":[94,793,1494,1147]},
+  "wallclock": {"center":[1171,325],"width":88,"height":148,"wall_distance_cm":470,"depth_cm":8},
   "layers":["fixtures","behind","hero","front"]
 }

@@ -47,7 +47,7 @@ function itemArt(it, mini = false) {
     '" style="' +
     style.join(";") +
     '" class="' +
-    (crop ? "crop " : "") +
+    (crop ? "crop " : mini && it.surface === "rug" ? "rug-sample " : "") +
     (it.original === "weapon" ? "old-wand" : "") +
     '">'
   );
@@ -82,13 +82,18 @@ const roomPos = (item, f) =>
   "%;height:" +
   item.height / 12 +
   "%;";
-// Placement in the original 1448 x 1086 painting. Only the standard sofa
-// is part of the background. Keep the rug visible between the table legs.
+// Back to front in the 1600 × 1200 room. The sofa and table were originally
+// aligned on a 1448 × 1086 canvas. Keep their subpixel coordinates.
+const originalPatch = (...coords) => coords.map((n) => (n * 1600) / 1448);
 const roomPatches = {
-  sofa: [37, 376, 531, 322],
-  wallclock: [997, 181, 126, 240],
-  desk: [16, 698, 466, 353],
+  rug: [94, 793, 1400, 354],
+  sofa: originalPatch(37, 376, 531, 322),
+  bed: [1248, 430, 352, 480],
+  wallclock: [1127, 251, 88, 148],
+  desk: originalPatch(16, 698, 466, 353),
 };
+// Standard bed, rug and sofa are already painted into the room.
+const defaultPatches = { desk: artFile("desk-default"), wallclock: artFile("wallclock-default") };
 const tableCenters = [
   [146, 852],
   [279, 847],
@@ -134,21 +139,13 @@ function displayHTML(all, display, editable = false, highlight = "") {
   let html = "";
   for (const [slot, [x, y, w, h]] of Object.entries(roomPatches)) {
     const it = all.get(display[slot]);
-    const src = it?.src ?? (slot === "sofa" ? null : artFile(slot + "-default"));
+    const src = it?.src ?? defaultPatches[slot];
     if (!src && !editable) continue;
     const img = src ? '<img alt="" src="' + src + '">' : "";
     html += element(
       slot,
       img,
-      "left:" +
-        (100 * x) / 1448 +
-        "%;top:" +
-        (100 * y) / 1086 +
-        "%;width:" +
-        (100 * w) / 1448 +
-        "%;height:" +
-        (100 * h) / 1086 +
-        "%",
+      roomPos({ width: w, height: h }, { x, y }),
       slot,
     );
   }

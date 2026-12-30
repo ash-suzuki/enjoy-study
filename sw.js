@@ -1,7 +1,7 @@
 importScripts("room-assets.js");
 const scope = self.registration.scope;
 const prefix = "hoshisaki-" + scope + "-";
-const key = prefix + "31";
+const key = prefix + "32";
 const files = [
   "index.html",
   "manifest.webmanifest",
