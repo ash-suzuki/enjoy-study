@@ -82,11 +82,12 @@ const roomPos = (item, f) =>
   "%;height:" +
   item.height / 12 +
   "%;";
-// Rectangles from two matching 1448 x 1086 full-room paintings, expressed in
-// source pixels so details such as the window mouldings don't shift on resize.
+// Placement in the original 1448 x 1086 painting. Only the standard sofa
+// is part of the background. Keep the rug visible between the table legs.
 const roomPatches = {
-  desk: [16, 698, 466, 353],
   sofa: [37, 376, 531, 322],
+  wallclock: [997, 181, 126, 240],
+  desk: [16, 698, 466, 353],
 };
 const tableCenters = [
   [146, 852],
@@ -133,8 +134,9 @@ function displayHTML(all, display, editable = false, highlight = "") {
   let html = "";
   for (const [slot, [x, y, w, h]] of Object.entries(roomPatches)) {
     const it = all.get(display[slot]);
-    if (!it && !editable) continue;
-    const img = it ? '<img alt="" src="' + it.src + '">' : "";
+    const src = it?.src ?? (slot === "sofa" ? null : artFile(slot + "-default"));
+    if (!src && !editable) continue;
+    const img = src ? '<img alt="" src="' + src + '">' : "";
     html += element(
       slot,
       img,
@@ -147,6 +149,7 @@ function displayHTML(all, display, editable = false, highlight = "") {
         "%;height:" +
         (100 * h) / 1086 +
         "%",
+      slot,
     );
   }
   tableSlots.forEach((slot, i) => {
@@ -167,13 +170,14 @@ function displayHTML(all, display, editable = false, highlight = "") {
     );
   });
   const wand = all.get(display.wand);
+  const stand = '<img src="assets/room/stand.webp" alt="">';
   const art = wand?.src
-    ? '<span class="staff">' + itemArt(wand) + "</span>"
+    ? '<span class="staff">' + itemArt(wand) + "</span>" + stand
     : "";
   html += element(
     "wand",
-    art + '<img src="assets/room/stand.webp" alt="">',
-    roomPos({ width: 160, height: 116 }, { x: 1210, y: 921 }),
+    stand + art,
+    roomPos({ width: 160, height: 116 }, { x: 1240, y: 921 }),
     "stand",
   );
   return html;

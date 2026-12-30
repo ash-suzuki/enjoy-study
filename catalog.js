@@ -24,19 +24,21 @@ const series = ["cute", "cool", "natural", "pop"],
     wand: 768,
   },
   v2Prices = { plant: 64, lamp: 192, grimoire: 320, desk: 1536, sofa: 2560 },
-  itemOrder = [
-    "plant",
-    "lamp",
-    "grimoire",
-    "wand",
-    "desk",
-    "sofa",
-    "hourglass",
-    "musicbox",
-    "palace",
+  // Items in the same tier share a price. Keep earlier receipts valid.
+  itemTiers = [
+    ["plant"],
+    ["lamp"],
+    ["grimoire"],
+    ["wand", "wallclock"],
+    ["desk"],
+    ["sofa"],
+    ["hourglass"],
+    ["musicbox"],
+    ["palace"],
   ],
+  itemOrder = itemTiers.flat(),
   itemPrices = Object.fromEntries(
-    itemOrder.map((key, rank) => [key, 32 * 3 ** rank]),
+    itemTiers.flatMap((tier, rank) => tier.map((key) => [key, 32 * 3 ** rank])),
   ),
   priceOf = (item) =>
     item.source === "shop"
@@ -111,6 +113,7 @@ const furniture = {
   musicbox: ["小鳥[ことり]の オルゴール", "small", 272, 300, "table"],
   palace: ["小[ちい]さな 宮殿[きゅうでん]", "small", 340, 376, "table"],
   desk: ["テーブル", "large", 500, 380, "desk"],
+  wallclock: ["壁時計[かべどけい]", "medium", 140, 265, "wallclock"],
   chair: ["椅子[いす]", "medium", 225, 340, "floor"],
   book: ["本棚[ほんだな]", "medium", 345, 510, "book"],
   bed: ["ベッド", "large", 610, 442, "bed"],
@@ -119,7 +122,7 @@ const furniture = {
   sofa: ["ソファ", "large", 588, 356, "sofa"],
 };
 const tableSlots = ["left", "center", "right"],
-  fixedSlots = ["desk", "sofa", "wand"],
+  fixedSlots = ["desk", "sofa", "wallclock", "wand"],
   onTable = (it) => it?.surface === "table",
   allowedAt = (it, key) =>
     tableSlots.includes(key)
@@ -130,7 +133,7 @@ const tableSlots = ["left", "center", "right"],
   placedCount = (u, id) =>
     (u.decor || []).filter((f) => !f.stored && f.item === id).length +
     Object.values(u.display || {}).filter((x) => x === id).length;
-// Image size, display width at the middle seat, and vertical contact point.
+// Reference proportions, display width at the middle seat, and vertical contact point.
 const keepsakes = {
   quill: [236, 301, 80, 0.94],
   tea: [278, 235, 90, 0.9],
@@ -180,7 +183,7 @@ function coreCatalog(owned = []) {
         height,
         surface,
         src: artFile(
-          ["desk", "sofa", "book", "bed"].includes(surface)
+          ["desk", "sofa", "wallclock", "book", "bed"].includes(surface)
             ? "replace-" + shape + (i ? "-" + i : "")
             : surface === "table" &&
                 (i || !["plant", "lamp", "grimoire"].includes(shape))

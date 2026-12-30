@@ -129,13 +129,14 @@ const tabNames = {
   table: "小物[こもの]",
   desk: "テーブル",
   sofa: "ソファ",
+  wallclock: furniture.wallclock[0],
   free: "床[ゆか]と壁[かべ]",
 };
 const itemCategory = (it) => (movable(it) ? "free" : it.surface);
 function categories(tab) {
   if (tab === "dress") return wardrobeOrder;
   if (tab === "shop") return [...wardrobeOrder, "items"];
-  const list = ["all", "wand", "table", "desk", "sofa"];
+  const list = ["all", "wand", "table", "desk", "sofa", "wallclock"];
   if (
     [...studio.all.values()].some(
       (it) => movable(it) && (!it.shape || !it.disabled) && owns(p, it),
@@ -159,6 +160,8 @@ function categoryIcon(key) {
       return tile(all.get("core/shop-desk/cool"));
     case "sofa":
       return tile(all.get("core/shop-sofa/natural"));
+    case "wallclock":
+      return tile(all.get("core/shop-wallclock/cool"));
     case "wand":
       return tile(all.get(starterId("wand", 1)));
     default:
@@ -470,7 +473,7 @@ function toolbar() {
     );
   if (!it) {
     const kind = studio.kind;
-    if (kind === "desk" || kind === "sofa")
+    if (Object.hasOwn(roomPatches, kind))
       return jp("交換[こうかん]する " + tabNames[kind] + "を 選[えら]ぼう");
     if (kind === "table")
       return jp("テーブルに 置[お]く 小物[こもの]を 選[えら]ぼう");
@@ -485,7 +488,8 @@ const roomCrops = {
   desk: [0, 555, 570, 620],
   table: [0, 617, 565, 383],
   sofa: [0, 340, 685, 520],
-  wand: [1040, 250, 500, 840],
+  wallclock: [965, 100, 410, 475],
+  wand: [1070, 250, 500, 840],
 };
 function cameraTarget() {
   const it = studio.all.get(studio.chosen);
@@ -748,7 +752,7 @@ async function changeDisplay(action, slot) {
   }
   await commitPlayer({ ...p, display, roomVersion: 2 });
   studio.focus = action === "mount" ? slot : null;
-  const replaced = slot === "desk" || slot === "sofa";
+  const replaced = Object.hasOwn(roomPatches, slot);
   const notice =
     action === "mount"
       ? replaced

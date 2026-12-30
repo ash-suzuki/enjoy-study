@@ -517,15 +517,46 @@ dialog .jewels span {
 .placed {
   filter: drop-shadow(0 2px 1px #50264940);
 }
+.fixture.wallclock {
+  /* Daylight falls from the windows at left, across the clock case. */
+  container-type: inline-size;
+}
+.fixture.wallclock img {
+  filter: drop-shadow(1cqw 1.5cqw 0.9cqw #572b2480)
+    drop-shadow(5cqw 4cqw 3.5cqw #733d2d59);
+}
+.fixture.desk {
+  filter: drop-shadow(0 3px 2px #5c35244d);
+}
+/* Keep contact shadows separate from the rug and the furniture artwork. */
+.fixture.desk::before,
+.fixture.stand::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+.fixture.desk::before {
+  --shade: #52242a78, transparent;
+  background:
+    radial-gradient(6% 2.4% at 9% 91%, var(--shade)),
+    radial-gradient(6% 2.4% at 24% 70.5%, var(--shade)),
+    radial-gradient(6% 2.4% at 77.5% 94%, var(--shade)),
+    radial-gradient(6% 2.4% at 89.5% 71.5%, var(--shade)),
+    radial-gradient(49% 20% at 50% 78%, #54223235, transparent);
+}
+.fixture.stand::before {
+  background: radial-gradient(51% 24% at 50% 80%, #52242a96, transparent);
+}
 .fixture .staff {
   position: absolute;
   display: block;
-  bottom: 84%;
+  bottom: 72%;
   left: -13.75%;
   width: 127.5%;
   height: 517.24%;
   overflow: hidden;
-  clip-path: inset(0 0 1.1% 0);
 }
 .staff img.old-wand,
 .tile img.old-wand {
@@ -535,8 +566,14 @@ dialog .jewels span {
   left: -98%;
   object-fit: fill;
 }
-.fixture.stand > img {
-  position: relative;
+/* The shaft passes through the opening, behind the near half of the rim. */
+.fixture.stand .staff + img {
+  position: absolute;
+  inset: 0;
+  clip-path: polygon(
+    0 6%, 43% 6%, 45% 7.5%, 50% 8.25%, 55% 7.5%, 58% 6%,
+    100% 6%, 100% 100%, 0 100%
+  );
 }
 .stage.zoomed {
   background-size: 236% auto;
@@ -609,12 +646,12 @@ dialog .jewels span {
 .fixture.grimoire::after {
   width: 22%;
   height: 10%;
-  left: 7%;
-  bottom: 3%;
+  left: 6%;
+  bottom: 2%;
 }
 .fixture.grimoire::after {
-  left: 60%;
-  bottom: -3%;
+  left: 66%;
+  bottom: 0;
 }
 .room {
   --edge: clamp(7px, 1.3vmin, 18px);
@@ -886,9 +923,16 @@ dialog .jewels span {
   width: clamp(23px, 7cqw, 36px);
   height: clamp(23px, 7cqw, 36px);
 }
+.part-tabs.many:has(> :nth-child(7)) button {
+  font-size: min(3.25cqw, 16px);
+}
 @container (max-width:335px) {
-  .part-tabs:has(:nth-child(6)) button {
+  .part-tabs:has(> :nth-child(6)) button {
     font-size: 3.5cqw;
+  }
+  .part-tabs:has(> :nth-child(7)) {
+    gap: 0;
+    margin-inline: -3px;
   }
 }
 .part-tabs .lock,

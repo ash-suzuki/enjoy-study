@@ -206,7 +206,7 @@ async function portableBackup(personal) {
   const manifest = {
     format_version: 1,
     app: "manabi-ai",
-    app_version: 4,
+    app_version: 5,
     lesson_version: 1,
     created: new Date().toISOString(),
     previous: !!before,
@@ -234,8 +234,15 @@ async function portableBackup(personal) {
   );
   noteBackup(personal);
 }
+// Version 4 had no wall clocks and its standard table was part of the room.
+const v4StageFiles = stageFiles.filter(
+  (path) =>
+    !/^assets\/room\/(desk-default|wallclock-default|replace-wallclock(?:-[1-3])?)\.webp$/.test(
+      path,
+    ),
+);
 // Version 3 shipped before the new decorative and prize sprite groups.
-const v3StageFiles = stageFiles.filter(
+const v3StageFiles = v4StageFiles.filter(
   (path) => !/^assets\/room\/(decor|prize)-/.test(path),
 );
 async function readArchive(file) {
@@ -263,16 +270,19 @@ async function readArchive(file) {
   });
   const parse = (k) => JSON.parse(fflate.strFromU8(files[k]));
   const manifest = parse("manifest.json");
+  const expected = new Map([
+    [2, oldStageFiles],
+    [3, v3StageFiles],
+    [4, v4StageFiles],
+    [5, stageFiles],
+  ]).get(manifest.app_version);
   requireValid(
     manifest.format_version === 1 &&
       manifest.app === "manabi-ai" &&
-      [2, 3, 4].includes(manifest.app_version) &&
+      expected &&
       manifest.lesson_version === 1 &&
       manifest.previous === !!files["restore-before.json"],
   );
-  const expected = { 2: oldStageFiles, 3: v3StageFiles, 4: stageFiles }[
-    manifest.app_version
-  ];
   for (const name of paths)
     if (name.startsWith("assets/room/")) requireValid(expected.includes(name));
   paths.delete("manifest.json");
