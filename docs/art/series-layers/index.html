@@ -156,17 +156,17 @@ function thumbnail(set,part) {
   // ボタン内だけを拡大し、合成では全て原寸で重ねる。
   const frame = {
     head: {
-      neutral: [538,57,114], cute: [487,14,236], cool: [479,8,206],
-      natural: [453,2,282], pop: [494,0,174],
-      scholar: [485,0,186], regalia: [498,0,216]
+      neutral: [534,57,114], cute: [483,14,236], cool: [475,8,206],
+      natural: [449,2,282], pop: [490,0,174],
+      scholar: [481,0,186], regalia: [494,0,216]
     }[set],
-    outfit: [163, set === "cute" ? 258 : 240, 700],
+    outfit: [162, set === "cute" ? 258 : 240, 700],
     wrist: {
       neutral: [266,666,88], cute: [154,586,228], cool: [178,610,192],
       natural: [146,578,232], pop: [190,610,184],
       scholar: [266,666,88], regalia: [186,619,174]
     }[set],
-    shoes: [272,1050,478]
+    shoes: [273,1050,478]
   };
   // 原画のガイド座標を現在の画像の画素数に換算する。
   const [x,y,w] = frame[part].map(value => value * full.width / 1024);

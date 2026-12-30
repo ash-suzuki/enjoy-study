@@ -20,10 +20,10 @@ CURVES = [
 
 # 分割後の制服。腰帯と履き口は新しい絵の輪郭を基準にする。
 LAYER_CURVES = [
-    ("腰帯", 257, 37, 272, 3, 3),
+    ("腰帯", 256, 37, 272, 3, 3),
     ("裾", 256, 94, 410, 12, 4),
-    ("靴下・画面左", 214, 24, 570, 6, 3),
-    ("靴下・画面右", 295, 24, 570, 6, 3),
+    ("靴下・画面左", 215, 24, 570, 6, 3),
+    ("靴下・画面右", 297, 24, 570, 6, 3),
 ]
 
 
@@ -54,7 +54,7 @@ def measure_socks(path):
             raise ValueError(f"{path} は透過チャンネルのある 512 × 768 の画像にしてください。")
         visible = np.asarray(image.getchannel("A")) >= 128
     results = []
-    for side, start, end, center in [("左", 0, 256, 214), ("右", 256, 512, 295)]:
+    for side, start, end, center in [("左", 0, 256, 215), ("右", 256, 512, 297)]:
         rows = np.flatnonzero(visible[:, start:end].any(axis=1))
         front = np.flatnonzero(visible[:, center])
         if not rows.size or not front.size:
