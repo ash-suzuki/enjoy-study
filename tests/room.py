@@ -242,11 +242,25 @@ with sync_playwright() as pw:
             const size = w * 100 / parseFloat(img.style.width);
             const left = -parseFloat(img.style.left) * size / 100;
             const top = -parseFloat(img.style.top) * size / 100;
+            let area = 0;
             for (let i = 0; i < w*h; i++) {
                 if (pixels[4*i+3] < 128) continue;
+                area++;
                 const x = i%w, y = Math.floor(i/w);
                 if (hero.left + x * hero.width / w < 0 ||
                     x < left || x >= left + size || y < top || y >= top + size) return false;
+            }
+            // 細長いリボンや鎖の余白を除き、同じ衣装の髪飾りと見える面積を比べる。
+            if (it.source === "shop" || it.src === artFile("prize-regalia-wrist")) {
+                const head = new Image();
+                head.src = it.src.replace("wrist", "head");
+                await head.decode();
+                ctx.clearRect(0, 0, w, h);
+                ctx.drawImage(head, 0, 0);
+                const hair = ctx.getImageData(0, 0, w, h).data;
+                let headArea = 0;
+                for (let i = 3; i < hair.length; i += 4) if (hair[i] >= 128) headArea++;
+                if (!headArea || Math.abs(area / headArea - 1) > 0.15) return false;
             }
         }
         return wrists.length === 7;
@@ -258,6 +272,29 @@ with sync_playwright() as pw:
         return all.every(it=>!it.width || ["wand","table","desk","sofa","wallclock","bed","rug"].includes(it.surface))
           && [...studio.all.values()].every(it=>it.source!=="award"||!it.width||allowedAt(it,onTable(it)?"left":it.surface))
           && all.filter((it,i)=>i%4===0).map(it=>priceOf(it)/2).join(",")==="64,128,256,512,16,48,144,432,432,1296,1296,3888,3888,11664,34992,104976";
+    }""")
+    # 杖は部屋での表示寸法にそろえ、台座の口を通る部分が中心から外れないこと。
+    assert page.evaluate("""async () => {
+        const wands = [...studio.all.values()].filter(it => !it.disabled && it.kind === "wand");
+        const canvas = document.createElement("canvas");
+        const ctx = canvas.getContext("2d", {willReadFrequently:true});
+        for (const it of wands) {
+            const img = new Image();
+            img.src = it.src;
+            await img.decode();
+            if (img.naturalWidth !== it.width || img.naturalHeight !== it.height) return false;
+            canvas.width = it.width;
+            canvas.height = it.height;
+            ctx.drawImage(img, 0, 0);
+            // 杖の下端は台座の上から28%。口の中心は上から8 px、内径は30 px。
+            const y = Math.round(it.height - 116 * 0.28 + 8);
+            const row = ctx.getImageData(0, y, it.width, 1).data;
+            const center = it.width / 2;
+            if (row[4*center + 3] < 128) return false;
+            for (let x = 0; x < it.width; x++)
+                if (Math.abs(x + 0.5 - center) > 15 && row[4*x + 3] >= 128) return false;
+        }
+        return wands.length === 6;
     }""")
     # Use the scene's native display resolution for the tabletop artwork.
     assert page.evaluate("""async () => {

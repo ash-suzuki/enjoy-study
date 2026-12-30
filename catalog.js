@@ -261,7 +261,7 @@ function coreCatalog(owned = []) {
         it.src = artFile("prize-" + stem + "-" + slot);
         if (slot === "head")
           it.crop = stem === "scholar" ? [485, 0, 186] : [498, 0, 216];
-        if (slot === "wrist" && stem === "regalia") it.crop = [130, 585, 236];
+        if (slot === "wrist" && stem === "regalia") it.crop = [186, 619, 174];
       });
       continue;
     }
