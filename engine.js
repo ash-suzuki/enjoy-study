@@ -1337,57 +1337,72 @@ const marks = [1, 3, 10, 30, 100, 300, 1000],
       .slice(0, 4)
       .flatMap((x) => [x + "・いっぱつ", x + "・せいかい"]),
   ];
-function awardParts(i, j) {
-  if (i === 0 && j === 6) return range(5);
-  if ((i === 0 || i === 3) && j === 5) return [1, 2, 3];
-  return [0];
+// Indexes are part of saved badge IDs. Extend only the first-answer track.
+const firstMarks = [...marks, 10000],
+  marksFor = (axis) => (axis === 0 ? firstMarks : marks),
+  validBadge = (id) => {
+    if (typeof id !== "string" || !/^(?:[0-9]|1[012])-\d$/.test(id))
+      return false;
+    const [axis, j] = id.split("-").map(Number);
+    return j < marksFor(axis).length;
+  };
+
+// Artwork and labels are shared by the award list, result and inventory.
+// A commemorative outfit grants all four independently wearable parts.
+const outfitParts = ["head", "outfit", "wrist", "shoes"];
+const clearGifts = {
+  "0-0": ["quill", "羽根[はね]ペン"],
+  "0-1": ["tea", "薔薇[ばら]のティーカップ"],
+  "0-2": ["stars", "天球儀[てんきゅうぎ]"],
+  "0-3": ["scholar", "学園[がくえん]の 郵便屋[ゆうびんや]さん", outfitParts],
+  "0-4": ["feather", "羽根[はね]の 杖[つえ]"],
+  "0-5": ["telescope", "星空[ほしぞら]の 望遠鏡[ぼうえんきょう]"],
+  "0-6": ["trophy", "星[ほし]の 優勝[ゆうしょう]カップ"],
+  "0-7": ["regalia", "星空[ほしぞら]の 女王[じょおう]", outfitParts],
+  "2-2": ["lamp", "翼[つばさ]の ランプ"],
+  "2-3": ["grimoire", "星座[せいざ]の 魔導書[まどうしょ]"],
+  "2-4": ["sofa", "星空[ほしぞら]の ソファ"],
+  "2-5": ["desk", "星空[ほしぞら]の テーブル"],
+  "2-6": ["tree", "水晶[すいしょう]の 木[き]"],
+  "3-1": ["rabbit", "白[しろ]ウサギの 置物[おきもの]"],
+  "3-3": ["phoenix", "不死鳥[ふしちょう]の 杖[つえ]"],
+  "3-5": ["swan", "白鳥[はくちょう]の 置物[おきもの]"],
+  "5-5": ["fan", "桜[さくら]の 扇[おうぎ]"],
+  "6-4": ["books", "物語[ものがたり]の 本[ほん]"],
+  "7-5": ["clock", "歯車[はぐるま]の 時計[とけい]"],
+  "8-4": ["abacus", "星[ほし]の そろばん"],
+  "9-5": ["microscope", "金色[きんいろ]の 顕微鏡[けんびきょう]"],
+  "10-4": ["butterfly", "蝶[ちょう]の 標本[ひょうほん]"],
+  "11-5": ["ship", "帆船[はんせん]の 模型[もけい]"],
+  "12-4": ["globe", "地球儀[ちきゅうぎ]"],
+};
+function giftIds(key) {
+  const gift = clearGifts[key];
+  return gift ? (gift[2] || ["item"]).map((part) => key + "-" + part) : [];
 }
 function prize(i, j) {
-  const item =
-    i === 0
-      ? [
-          "かみかざり",
-          "いしょう",
-          "うでかざり",
-          "あしもと",
-          "まほうの つえ",
-          "きねんコーデ",
-          "1000もんコーデ",
-        ][j]
-      : i === 2
-        ? ["", "", "ランプ", "まどうしょ", "ソファ", "テーブル", "はなのはち"][
-            j
-          ]
-        : i === 3
-          ? [
-              "",
-              "きねんの いしょう",
-              "",
-              "きねんの つえ",
-              "",
-              "れんぞくコーデ",
-              "",
-            ][j]
-          : i >= 5 && j === (i % 2 ? 5 : 4)
-            ? axes[i] + "の アイテム"
-            : "";
-  return { item, amount: i === 0 ? 16 * 2 ** j : 16 };
+  const key = i + "-" + j;
+  return {
+    item: clearGifts[key]?.[1],
+    amount: i === 0 ? 16 * 2 ** j : 16,
+    ids: giftIds(key),
+  };
 }
-function count(p, r, i) {
-  const j = marks.indexOf(++p.stats[i]);
-  if (j < 0) return;
+function grantBadge(p, r, i, j) {
   const id = i + "-" + j;
   if (p.earned.includes(id)) return;
   p.earned.push(id);
   r.badges.push(id);
-  const { item, amount } = prize(i, j);
+  const { ids, amount } = prize(i, j);
+  p.owned.push(...ids);
   for (let k = 0; k < 4; k++) {
     p.coins[k] += amount;
     r.bonus[k] += amount;
-    if (item)
-      for (const part of awardParts(i, j))
-        p.owned.push(id + "-" + k + "-" + part);
   }
+}
+function count(p, r, i) {
+  const j = marksFor(i).indexOf(++p.stats[i]);
+  if (j >= 0) grantBadge(p, r, i, j);
 }
 function distinctMistakes(row) {
   return new Set(

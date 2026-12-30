@@ -23,8 +23,25 @@ const series = ["cute", "cool", "natural", "pop"],
     outfit: 1024,
     wand: 768,
   },
-  itemPrices = { plant: 64, lamp: 192, grimoire: 320, desk: 1536, sofa: 2560 },
-  priceOf = (item) => itemPrices[item.shape] ?? prices[item.kind],
+  v2Prices = { plant: 64, lamp: 192, grimoire: 320, desk: 1536, sofa: 2560 },
+  itemOrder = [
+    "plant",
+    "lamp",
+    "grimoire",
+    "wand",
+    "desk",
+    "sofa",
+    "hourglass",
+    "musicbox",
+    "palace",
+  ],
+  itemPrices = Object.fromEntries(
+    itemOrder.map((key, rank) => [key, 32 * 3 ** rank]),
+  ),
+  priceOf = (item) =>
+    item.source === "shop"
+      ? (itemPrices[item.shape || item.kind] ?? prices[item.kind])
+      : prices[item.kind],
   limits = { small: 3, medium: 2, large: 1 },
   kinds = Object.keys(prices),
   partLabels = [
@@ -90,6 +107,9 @@ const furniture = {
   grimoire: ["魔導書[まどうしょ]", "small", 464, 371, "table"],
   lamp: ["ランプ", "small", 332, 455, "table"],
   plant: ["花[はな]の 鉢[はち]", "small", 359, 376, "table"],
+  hourglass: ["砂時計[すなどけい]", "small", 210, 332, "table"],
+  musicbox: ["小鳥[ことり]の オルゴール", "small", 272, 300, "table"],
+  palace: ["小[ちい]さな 宮殿[きゅうでん]", "small", 340, 376, "table"],
   desk: ["テーブル", "large", 500, 380, "desk"],
   chair: ["椅子[いす]", "medium", 225, 340, "floor"],
   book: ["本棚[ほんだな]", "medium", 345, 510, "book"],
@@ -110,7 +130,40 @@ const tableSlots = ["left", "center", "right"],
   placedCount = (u, id) =>
     (u.decor || []).filter((f) => !f.stored && f.item === id).length +
     Object.values(u.display || {}).filter((x) => x === id).length;
-function coreCatalog() {
+// Image size, display width at the middle seat, and vertical contact point.
+const keepsakes = {
+  quill: [236, 301, 80, 0.94],
+  tea: [278, 235, 90, 0.9],
+  stars: [242, 310, 96, 0.93],
+  telescope: [260, 280, 104, 0.93],
+  trophy: [273, 302, 104, 0.94],
+  rabbit: [202, 301, 73, 0.94],
+  swan: [248, 290, 91, 0.94],
+  tree: [239, 308, 96, 0.94],
+  books: [280, 269, 101, 0.94],
+  fan: [319, 257, 115, 0.94],
+  abacus: [296, 269, 97, 0.94],
+  clock: [247, 290, 90, 0.94],
+  butterfly: [250, 315, 88, 0.94],
+  microscope: [211, 313, 82, 0.94],
+  ship: [291, 314, 115, 0.94],
+  globe: [225, 312, 89, 0.94],
+};
+const giftPartNames = {
+  scholar: {
+    head: "羽根[はね]の ベレー帽[ぼう]",
+    outfit: "郵便屋[ゆうびんや]さんの 制服[せいふく]",
+    wrist: "手紙[てがみ]の 腕飾[うでかざ]り",
+    shoes: "編[あ]み上[あ]げ 靴[ぐつ]",
+  },
+  regalia: {
+    head: "星空[ほしぞら]の 王冠[おうかん]",
+    outfit: "女王[じょおう]の 礼服[れいふく]",
+    wrist: "星[ほし]の 翼[つばさ]の 腕飾[うでかざ]り",
+    shoes: "女王[じょおう]の 靴[くつ]",
+  },
+};
+function coreCatalog(owned = []) {
   const items = new Map();
   function add(id, i, kind, name, source, variant = 0, shape = null) {
     const it = { id, i, kind, name, source, variant, shape };
@@ -129,7 +182,10 @@ function coreCatalog() {
         src: artFile(
           ["desk", "sofa", "book", "bed"].includes(surface)
             ? "replace-" + shape + (i ? "-" + i : "")
-            : shape,
+            : surface === "table" &&
+                (i || !["plant", "lamp", "grimoire"].includes(shape))
+              ? "decor-" + shape + "-" + series[i]
+              : shape,
         ),
       });
     } else {
@@ -192,73 +248,97 @@ function coreCatalog() {
         });
       }
     }
-    axes.forEach((axis, a) =>
-      marks.forEach((mark, j) => {
-        if (!prize(a, j).item) return;
-        const parts = awardParts(a, j);
-        for (const part of parts) {
-          const id = [a, j, i, part].join("-");
-          if (a === 0 || a === 3) {
-            const slot =
-              parts.length > 1 ? part : a === 0 ? j : j === 1 ? 1 : 4;
-            const title =
-              a === 3
-                ? "連続[れんぞく]"
-                : j === 6
-                  ? "千問[せんもん]"
-                  : j === 5
-                    ? "記念[きねん]"
-                    : j === 4
-                      ? "学[まな]び"
-                      : "初[はじ]めて";
-            add(
-              id,
-              i,
-              kinds[slot],
-              title + "の " + partLabels[slot],
-              "award",
-              4 + j + a,
-            );
-          } else {
-            const shape =
-              a === 2
-                ? ["lamp", "grimoire", "sofa", "desk", "plant"][j - 2]
-                : [
-                    "grimoire",
-                    "lamp",
-                    "plant",
-                    "desk",
-                    "plant",
-                    "lamp",
-                    "grimoire",
-                    "sofa",
-                  ][a - 5];
-            const title =
-              a === 2
-                ? "学習[がくしゅう] " + mark + "日[にち]"
-                : [
-                    "国語[こくご]",
-                    "算数[さんすう]",
-                    "理科[りか]",
-                    "社会[しゃかい]",
-                  ][Math.floor((a - 5) / 2)] + (a % 2 ? " 記念[きねん]" : "");
-            add(
-              id,
-              i,
-              null,
-              title + "の " + furniture[shape][0],
-              "award",
-              a + j,
-              shape,
-            );
-          }
-        }
-      }),
+  }
+  for (const [key, [stem, name, parts]] of Object.entries(clearGifts)) {
+    const ids = giftIds(key);
+    if (parts) {
+      parts.forEach((slot, j) => {
+        const it = add(ids[j], -1, slot, giftPartNames[stem][slot], "award");
+        it.src = artFile("prize-" + stem + "-" + slot);
+        if (slot === "head")
+          it.crop = stem === "scholar" ? [513, 12, 190] : [497, 0, 220];
+        if (slot === "wrist" && stem === "regalia") it.crop = [213, 613, 181];
+      });
+      continue;
+    }
+    const isWand = stem === "feather" || stem === "phoenix";
+    const shape = isWand || keepsakes[stem] ? null : stem;
+    const it = add(
+      ids[0],
+      -1,
+      isWand ? "wand" : "small",
+      name,
+      "award",
+      0,
+      shape,
     );
+    it.src = artFile("prize-" + stem);
+    if (keepsakes[stem]) {
+      const [width, height] = keepsakes[stem];
+      Object.assign(it, {
+        shape: stem,
+        kind: "small",
+        surface: "table",
+        width,
+        height,
+      });
+    }
+  }
+  // Reconstruct only the old colour variants actually held by this player.
+  for (const id of owned) {
+    if (!/^(?:[0-9]|1[012])-[0-6]-[0-3]-[0-4]$/.test(id)) continue;
+    const [a, j, i, part] = id.split("-").map(Number);
+    if (!clearGifts[a + "-" + j]) continue;
+    let it;
+    if (a === 0 || a === 3) {
+      const oldParts = j === 5 ? [1, 2, 3] : j === 6 ? [0, 1, 2, 3, 4] : [0];
+      if (!oldParts.includes(part)) continue;
+      const k = j >= 5 ? part : a === 0 ? j : j === 1 ? 1 : 4;
+      const label = a === 3 ? "連続[れんぞく]" : marks[j] + "問[もん]";
+      it = add(
+        id,
+        i,
+        kinds[k],
+        label + "の " + partLabels[k],
+        "award",
+        4 + j + a,
+      );
+    } else {
+      if (part) continue;
+      const shape =
+        a === 2
+          ? ["lamp", "grimoire", "sofa", "desk", "plant"][j - 2]
+          : [
+              "grimoire",
+              "lamp",
+              "plant",
+              "desk",
+              "plant",
+              "lamp",
+              "grimoire",
+              "sofa",
+            ][a - 5];
+      const label =
+        a === 2
+          ? marks[j] + "日[にち]"
+          : ["国語[こくご]", "算数[さんすう]", "理科[りか]", "社会[しゃかい]"][
+              Math.floor((a - 5) / 2)
+            ] + (a % 2 ? " 記念[きねん]" : "");
+      it = add(
+        id,
+        i,
+        null,
+        label + "の " + furniture[shape][0],
+        "award",
+        a + j,
+        shape,
+      );
+    }
+    it.oldAward = true;
   }
   return items;
 }
-function catalog(player, all = coreCatalog()) {
+function catalog(player, all = coreCatalog(player.owned)) {
   for (const pack of player.addons || []) {
     const assets = new Map(pack.assets.map((x) => [x.asset_id, x]));
     for (const item of pack.items)
@@ -308,6 +388,7 @@ const due = (item, values, price = priceOf(item)) =>
   price - values.reduce((s, n, i) => s + n * (i === item.i ? 2 : 1), 0);
 function canPay(item, values, balances, price) {
   return (
+    price !== null &&
     Array.isArray(values) &&
     values.length === 4 &&
     values.every(
@@ -338,7 +419,7 @@ function buy(u, item, jewelIndex, ticket) {
   u.coins = u.coins.map((n, i) => n - pay[i]);
   u.owned.push(item.id);
   receipts.push({
-    version: 2,
+    version: 3,
     id: ticket,
     when: Date.now(),
     item: item.id,
@@ -411,7 +492,7 @@ function upgradeRoom(u) {
   const old = u.dress;
   const classic = old && Object.hasOwn(old, "top");
   const oldItems = !u.roomVersion && (u.decor || []).length;
-  if (!classic && !oldItems) return retirePlacements(u);
+  if (!classic && !oldItems) return upgradeInventory(u);
   requireValid(
     u.roomVersion === undefined &&
       u.classic === undefined &&
@@ -481,13 +562,30 @@ function upgradeRoom(u) {
     });
   }
   u.roomVersion = 2;
-  retirePlacements(u);
+  upgradeInventory(u);
   return true;
 }
 // Retain ownership, payment history and learning data when retiring wall/floor
 // positions or the two background-only replacements from earlier room saves.
-function retirePlacements(u) {
+function upgradeInventory(u) {
   let changed = false;
+  // Existing achievements grant the new gifts once. Preserve old purchases,
+  // badges and equipment, including worn colour variants.
+  const held = new Set(u.owned);
+  for (const key of u.earned) {
+    if (!Object.hasOwn(clearGifts, key)) continue;
+    for (const id of giftIds(key)) {
+      if (held.has(id)) continue;
+      u.owned.push(id);
+      held.add(id);
+      changed = true;
+    }
+  }
+  // A player already past the new final goal will never cross it again.
+  if (u.stats[0] >= firstMarks[7] && !u.earned.includes("0-7") && u.log[0]) {
+    grantBadge(u, u.log[0], 0, 7);
+    changed = true;
+  }
   for (const key of ["book", "bed"]) {
     if (u.display && Object.hasOwn(u.display, key)) {
       delete u.display[key];
@@ -503,6 +601,19 @@ function retirePlacements(u) {
     }
   }
   return changed;
+}
+function receiptPrice(it, version) {
+  if (version === 3) return priceOf(it);
+  // These items did not exist in either previous payment system.
+  if (
+    it.shape &&
+    Object.hasOwn(itemPrices, it.shape) &&
+    !Object.hasOwn(v2Prices, it.shape)
+  )
+    return null;
+  if (version === 2) return v2Prices[it.shape] ?? prices[it.kind];
+  if (version === undefined) return legacyPrices[it.kind];
+  return null;
 }
 function validateInventory(u) {
   const check = (ok) => {
@@ -548,13 +659,13 @@ function validateInventory(u) {
         !tickets.has(t.id) &&
         typeof t.id === "string" &&
         Number.isSafeInteger(t.when) &&
-        (t.version === undefined || t.version === 2) &&
         canPay(
           it,
           t.pay,
           u.coins.map(() => Number.MAX_SAFE_INTEGER),
-          t.version === 2 ? priceOf(it) : legacyPrices[it.kind],
-        ),
+          receiptPrice(it, t.version),
+        ) &&
+        (t.version !== 3 || t.pay.filter(Boolean).length === 1),
     );
     purchased.add(t.item);
     tickets.add(t.id);

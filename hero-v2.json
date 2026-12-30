@@ -1,17 +1,17 @@
 {
   "template_id": "hero-v2",
   "base": "assets/room/hero.webp",
-  "canvas": [1024, 1536],
+  "canvas": [512, 768],
   "origin": [0, 0],
   "layers": ["shoes", "outfit", "wrist", "head"],
   "required_slots": ["outfit"],
   "default_series": "neutral",
   "guides": {
-    "head_accessory": [599, 110],
-    "shoulders": [[395, 318], [635, 318]],
-    "waist": [514, 545],
-    "wrist": [314, 711],
-    "knees": [[449, 1020], [571, 1020]],
-    "soles": [[428, 1520], [594, 1520]]
+    "head_accessory": [299.5, 55],
+    "shoulders": [[197.5, 159], [317.5, 159]],
+    "waist": [257, 272.5],
+    "wrist": [157, 355.5],
+    "knees": [[224.5, 510], [285.5, 510]],
+    "soles": [[214, 760], [297, 760]]
   }
 }

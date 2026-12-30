@@ -480,7 +480,7 @@ function confirmImport(
           !range(5).includes(l.mode) ||
           !grades.includes(l.grade) ||
           ![...l.bonus, ...l.gain].every(Number.isSafeInteger) ||
-          !l.badges.every((id) => /^(?:[0-9]|1[012])-[0-6]$/.test(id))
+          !l.badges.every(validBadge)
         )
           throw Error();
         for (const t of l.rows) {
@@ -1239,7 +1239,7 @@ function tryLine(x, t, j) {
     "</p>"
   );
 }
-// Award names are also stored as inventory keys. Translate only for display.
+// Show the kana names of the achievement tracks with reading aids.
 function awardText(name) {
   const words = {
     こくご: "国語[こくご]",
@@ -1252,18 +1252,7 @@ function awardText(name) {
     "した ひ": "した 日[ひ]",
     もん: "問[もん]",
     さいご: "最後[さいご]",
-    いしょう: "衣装[いしょう]",
-    うでかざり: "腕飾[うでかざ]り",
-    あしもと: "足元[あしもと]",
-    きねん: "記念[きねん]",
-    まどうしょ: "魔導書[まどうしょ]",
-    はなのはち: "花[はな]の 鉢[はち]",
-    へや: "部屋[へや]",
     れんぞく: "連続[れんぞく]",
-    かみかざり: "髪[かみ]飾[かざ]り",
-    まほう: "魔法[まほう]",
-    つえ: "杖[つえ]",
-    かざり: "飾[かざ]り",
   };
   for (const [kana, marked] of Object.entries(words))
     name = name.replace(kana, marked);
@@ -1279,21 +1268,22 @@ function rewardHTML(i, j) {
     jp("個[こ]") +
     "</span> " +
     (item
-      ? '<span class="reward-item">＋ ' +
-        awardText(item) +
-        "</span>" +
-        prizeArt(i, j)
+      ? '<span class="reward-item">＋ ' + jp(item) + "</span>" + prizeArt(i, j)
       : "")
   );
 }
 function badge(i, j) {
   return (
-    awardText(axes[i]) + " × " + number(marks[j]) + "<br>" + rewardHTML(i, j)
+    awardText(axes[i]) +
+    " × " +
+    number(marksFor(i)[j]) +
+    "<br>" +
+    rewardHTML(i, j)
   );
 }
 function goalCard(i, j, completed) {
   const total = p.stats[i],
-    target = marks[j];
+    target = marksFor(i)[j];
   const done = j < completed,
     next = j === completed;
   const state = done ? "achieved" : next ? "next-goal" : "future";
@@ -1317,6 +1307,7 @@ function goalCard(i, j, completed) {
   </li>`;
 }
 function awardGroup(name, i) {
+  const marks = marksFor(i);
   const completed = marks.filter((n) => p.stats[i] >= n).length;
   const stamps = marks
     .map((_, j) =>

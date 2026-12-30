@@ -66,6 +66,22 @@ with sync_playwright() as pw:
       }
       return true;
     }""")
+    assert page.evaluate("""async () => {
+        const guide = await (await fetch("hero-v2.json")).json();
+        const all = [...coreCatalog().values()];
+        const files = new Set([heroBase, ...all.filter(it =>
+            !it.disabled && slots.includes(it.kind)).map(it => it.src)]);
+        if (files.size !== 29 || guide.canvas.join() !== "512,768" ||
+            guide.layers.join() !== layers.join() || guide.base !== heroBase) return false;
+        for (const src of files) {
+            const img = new Image();
+            img.src = src;
+            await img.decode();
+            if (img.naturalWidth !== guide.canvas[0] ||
+                img.naturalHeight !== guide.canvas[1]) return false;
+        }
+        return true;
+    }""")
     click("settings")
     click("reloadData")
     assert act("reload").is_visible()
@@ -96,6 +112,21 @@ with sync_playwright() as pw:
     pack = json.loads(addon_download.value.path().read_text())
     assert len(pack["assets"]) == 4
     assert set(pack["items"][0]["variants"]["cute"]) == {"name_html", "asset_id"}
+    assert page.evaluate("""pack => {
+        // Test the dimension rules separately from file decoding and hash checks.
+        function accepts(version, width, height) {
+            const input = structuredClone(pack);
+            input.template_id = version;
+            input.items = input.items.filter(it => it.kind === "equipment");
+            input.items[0].slot = input.items[0].price_class = "head";
+            for (const a of input.assets) Object.assign(a, { width, height });
+            try { checkPack(input); return true; } catch { return false; }
+        }
+        return accepts("hero-v2", 512, 768) && accepts("hero-v2", 1024, 1536) &&
+            accepts("hero-v1", 1024, 1536) && !accepts("hero-v1", 512, 768) &&
+            !accepts("hero-v2", 512, 1536) && !accepts("hero-v2", 1024, 768) &&
+            !accepts("hero-v2", 256, 384);
+    }""", pack)
     print("Offline workshop and layered preview OK")
 
     page.goto(site)
@@ -103,12 +134,74 @@ with sync_playwright() as pw:
     assert page.evaluate("""() => {
       const all=[...coreCatalog().values()];
       return ["starter","shop","award"].map(source=>all.filter(it=>!it.disabled && it.source===source).length);
-    }""") == [4, 40, 124]
+    }""") == [4, 52, 30]
     assert page.evaluate("""() => {
       const user=profile("test"), run={badges:[],bonus:zeros()};
-      axes.forEach((_,i)=>marks.forEach(m=>{user.stats[i]=m-1;count(user,run,i)}));
+      axes.forEach((_,i)=>marksFor(i).forEach(m=>{user.stats[i]=m-1;count(user,run,i)}));
       validateInventory(user);
-      return user.owned.length===124 && user.owned.every(id=>catalog(user).has(id))
+      const all=catalog(user), items=user.owned.map(id=>all.get(id));
+      const wearable=items.filter(it=>slots.includes(it.kind));
+      return run.badges.length===92 && items.length===30 &&
+        new Set(items.map(it=>it.src)).size===30 &&
+        items.every(it=>stageFiles.includes(it.src) && !it.variant) &&
+        wearable.length===8 && wearable.every(it=>/^0-[37]-/.test(it.id)) &&
+        !validBadge("1-7") && validBadge("0-7") && !validBadge("0-8");
+    }""")
+    assert page.evaluate("""() => {
+      const u=profile("歴代の報酬");
+      const log={rows:[],badges:[],bonus:zeros(),gain:zeros()};
+      u.log.push(log);
+      for (const [j, m] of marks.entries()) {
+        u.stats[0]=m-1;
+        count(u,log,0);
+      }
+      u.owned=["0-0-1-0","0-1-0-0","0-5-2-2","0-6-3-4"];
+      u.roomVersion=2;
+      u.display={wand:u.owned[3]};
+      u.dress={...initialDress(),head:u.owned[0],outfit:u.owned[1],wrist:u.owned[2]};
+      const old=JSON.stringify([u.dress,u.display,u.coins]);
+      validateInventory(u);
+      validateLedger(u);
+      if(old!==JSON.stringify([u.dress,u.display,u.coins]) ||
+         !u.owned.includes("0-3-outfit") || u.owned.includes("0-7-outfit") ||
+         upgradeRoom(u))return false;
+      u.stats[0]=10001;
+      validateInventory(u);
+      validateLedger(u);
+      const copy=JSON.stringify(u);
+      return u.owned.includes("0-7-outfit") && !upgradeRoom(u) && copy===JSON.stringify(u);
+    }""")
+    assert page.evaluate("""() => {
+        const all=coreCatalog(),user=profile("お買い物");
+        user.coins=Array(4).fill(1000000);
+        const old={plant:32,lamp:96,grimoire:160,wand:384,desk:768,sofa:1280};
+        for(const it of all.values()){
+          if(it.source!=="shop"||it.disabled||!it.width)continue;
+          const shape=it.shape||it.kind, amount=16*3**itemOrder.indexOf(shape);
+          if (jewelPrice(it,it.i)!==amount||jewelPrice(it,(it.i+1)%4)!==amount*2||
+              !buy(user,it,it.i,it.id)||user.receipts.at(-1).version!==3)return false;
+          const t=user.receipts.at(-1);
+          t.version=2;
+          if (old[shape]) t.pay[it.i]=old[shape];
+          else {
+            try {validateInventory(user);return false} catch {}
+            t.version=3;
+          }
+        }
+        validateInventory(user);
+        return user.receipts.length===36;
+    }""")
+    # v3 required the previous image set, before the new prizes and shop art.
+    assert page.evaluate("""async () => {
+        const files={"data.json":fflate.strToU8(JSON.stringify({version:1,scope:"player",player:profile("旧版")}))};
+        const images={};await addRoomImages(images);
+        for(const path of v3StageFiles) files[path]=images[path];
+        const index={format_version:1,app:"manabi-ai",app_version:3,lesson_version:1,previous:false,files:[]};
+        for(const [path,bytes] of Object.entries(files))
+            index.files.push({path,bytes:bytes.length,sha256:await hashBytes(bytes)});
+        files["manifest.json"]=fflate.strToU8(JSON.stringify(index));
+        const {data}=await readArchive(new Blob([fflate.zipSync(files,{level:0})]));
+        return v3StageFiles.length===49 && confirmImport(data,true,true);
     }""")
     # Earlier portable saves include a 22-file art set and the original five slots.
     assert page.evaluate("""async () => {
@@ -133,24 +226,30 @@ with sync_playwright() as pw:
         const all=cardsFor("shop","all");
         return all.every(it=>!it.width || ["wand","table","desk","sofa"].includes(it.surface))
           && [...studio.all.values()].every(it=>it.source!=="award"||!it.width||allowedAt(it,onTable(it)?"left":it.surface))
-          && all.filter((it,i)=>i%4===0).map(it=>priceOf(it)/2).join(",")==="64,128,256,512,384,32,96,160,768,1280";
+          && all.filter((it,i)=>i%4===0).map(it=>priceOf(it)/2).join(",")==="64,128,256,512,16,48,144,432,1296,3888,11664,34992,104976";
     }""")
     # Sample each contact patch in the shared usable ellipse, inside the
-    # painted border of both table designs. Check adjacent artwork too.
+    # painted borders of the table designs. Check adjacent artwork too.
     assert page.evaluate("""() => {
         const holder=document.createElement("div"), all=studio.all;
-        const types=["plant","grimoire","lamp"];
+        const types=["plant","grimoire","lamp","hourglass","musicbox","palace"];
         const contacts={
           plant:[[.3,.94],[.7,.94],[.5,1]],
           lamp:[[.22,.915],[.78,.915],[.5,1]],
           grimoire:[[.18,.93],[.71,.99]],
+          hourglass:[[.06,.937],[.94,.937],[.5,1]],
+          musicbox:[[.15,.98],[.7,.98]],
+          palace:[[.03,.914],[.97,.914],[.5,1]],
         };
-        for(const variant of [null,...series]) {
-          for(let n=0;n<27;n++){
-            const display=variant?{desk:"core/shop-desk/"+variant}:{};
+        const gifts=[...all.values()].filter(it=>it.source==="award"&&onTable(it));
+        if(gifts.length!==18)return false;
+        for(const variant of [null,...series,"prize"]) {
+          const theme=variant&&variant!=="prize"?variant:"cute";
+          for(let n=0;n<types.length**3+gifts.length;n++){
+            const display=variant?{desk:variant==="prize"?"2-5-item":"core/shop-desk/"+variant}:{};
             tableSlots.forEach((slot,i)=>{
-              const shape=types[Math.floor(n/3**i)%3];
-              display[slot]="core/shop-"+shape+"/"+(variant||"cute");
+              const shape=types[Math.floor(n/types.length**i)%types.length];
+              display[slot]=gifts[n-types.length**3]?.id || "core/shop-"+shape+"/"+theme;
             });
             holder.innerHTML=displayHTML(all,display);
             const props=holder.querySelectorAll(".prop");
@@ -162,7 +261,7 @@ with sync_playwright() as pw:
               const w=parseFloat(el.style.width)*16, h=parseFloat(el.style.height)*12;
               if(x<end+5)return false;
               end=x+w;
-              for(const [u,v] of contacts[shape]){
+              for(const [u,v] of contacts[shape] || [[.15,.94],[.85,.94],[.5,1]]){
                 const dx=x+u*w-280, dy=y+v*h-840+0.045*dx;
                 if((dx/198)**2+(dy/40)**2>=1)return false;
               }
@@ -171,7 +270,7 @@ with sync_playwright() as pw:
         }
         return true;
     }""")
-    print("5 tables × 27 combinations of props within the tabletop, no overlap")
+    print("6 tables × (216 shop arrangements + 18 keepsakes), no overlap")
     click("zoom")
     assert page.evaluate("studio.zoom")
     click("rt:dress")
@@ -209,7 +308,16 @@ with sync_playwright() as pw:
     click("quickShop:wand")
     assert page.evaluate("studio.kind==='items' && studio.all.get(studio.chosen).surface==='wand'")
     check_tabs(["腕飾り","髪飾り","靴","服","アイテム"])
-    assert page.locator('.goods button').count()==24
+    assert page.locator('.goods button').count()==36
+    click("selectItem:core/shop-palace/cute")
+    for width in (320,360,390,768):
+        page.set_viewport_size({"width":width,"height":844})
+        assert page.evaluate("""()=>[...document.querySelectorAll(".room .goods,.room .card,.controls")]
+          .every(el=>el.scrollWidth<=el.clientWidth+1)"""),width
+    page.set_viewport_size({"width":390,"height":844})
+    click("checkout")
+    assert page.locator(".pay .value").all_text_contents()==["104976","209952","209952","209952"]
+    click("close")
     act("part:items").focus()
     page.keyboard.press("Home")
     page.wait_for_function("!busy")
@@ -287,13 +395,13 @@ with sync_playwright() as pw:
     click("grade:6")
     click("mode:0")
     click("start")
-    for i in range(48):
+    for i in range(60):
         click("pick:" + str(page.evaluate("r.rows.at(-1).opts.indexOf(r.rows.at(-1).q.ans[0])")))
-        if i < 47:
+        if i < 59:
             click("next")
     click("leave")
     click("quit")
-    assert page.evaluate("p.owned.includes('0-0-0-0')")
+    assert page.evaluate("p.owned.includes('0-0-item') && p.owned.includes('0-3-head')")
     click("history")
     page.select_option("#hist-first", "1")
     assert not page.locator("#records button").count()
@@ -303,7 +411,7 @@ with sync_playwright() as pw:
     click("room")
     click("rt:dress")
     click("part:head")
-    assert act("selectItem:0-0-0-0").is_visible()
+    assert act("selectItem:0-3-head").is_visible()
     click("rt:shop")
     click("part:head")
     before = page.evaluate("p.coins")
@@ -326,6 +434,7 @@ with sync_playwright() as pw:
         if ([null,-1,4,[104,48,0,0],0,1].some(i=>buy(u,it,i,"test"))) return false;
         u.coins=[0,256,0,0];
         if(!buy(u,it,1,"test")||u.coins.some(Boolean)||buy(u,it,1,"test"))return false;
+        u.receipts[0].version=2;
         u.receipts[0].pay=[104,48,0,0];
         validateInventory(u);
         return true;
@@ -514,6 +623,7 @@ with sync_playwright() as pw:
     full=download("archive")
     with zipfile.ZipFile(personal) as z:
         assert "assets/room/hero.webp" in z.namelist()
+        assert json.loads(z.read("manifest.json"))["app_version"]==4
         assert len([n for n in z.namelist() if n.startswith("assets/")])==page.evaluate("stageFiles.length")+4
         assert json.loads(z.read("data.json"))["scope"]=="player"
         buf=io.BytesIO()

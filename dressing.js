@@ -4,6 +4,7 @@ const labelOf = (it) =>
 const itemTitle = (it) => jp(themeName(it.i)) + " · " + labelOf(it);
 const heroBase = artFile("hero"),
   unavailable = new Set();
+// 原画の幅1024を基準にした切り抜き位置。割合に直して新旧両方の画像に使う。
 const frames = {
   head: [
     [494, 12, 235],
@@ -28,19 +29,12 @@ function itemArt(it, mini = false) {
   const style = [];
   if (!it.shape && it.variant)
     style.push("filter:hue-rotate(" + it.variant * 43 + "deg) saturate(1.15)");
-  if (it.shape && !fixedSlots.includes(it.surface)) {
-    const hues =
-      it.shape === "plant"
-        ? [0, -34, 18, 42]
-        : it.shape === "grimoire"
-          ? [-18, 200, 96, 13]
-          : [0, -64, 110, 45];
-    style.push("filter:hue-rotate(" + (hues[it.i] + it.variant * 5) + "deg)");
-  }
   const crop = mini && !it.width;
   if (crop) {
     const frame = frames[it.kind],
-      [x, y, w] = Array.isArray(frame[0]) ? frame[it.i < 0 ? 4 : it.i] : frame;
+      [x, y, w] =
+        it.crop ??
+        (Array.isArray(frame[0]) ? frame[it.i < 0 ? 4 : it.i] : frame);
     style.push(
       "left:" + (-100 * x) / w + "%",
       "top:" + (-100 * y) / w + "%",
@@ -99,6 +93,17 @@ const tableCenters = [
   [279, 847],
   [408, 838],
 ];
+const tableFootprints = {
+  grimoire: [118, 0.945],
+  lamp: [92, 0.915],
+  plant: [101, 0.94],
+  hourglass: [83, 0.937],
+  musicbox: [100, 0.93],
+  palace: [114, 0.914],
+  ...Object.fromEntries(
+    Object.entries(keepsakes).map(([key, spec]) => [key, spec.slice(2)]),
+  ),
+};
 function displayHTML(all, display, editable = false, highlight = "") {
   const element = (slot, visual, style, cls = "") => {
     const label = all.get(display[slot]),
@@ -150,11 +155,7 @@ function displayHTML(all, display, editable = false, highlight = "") {
     // Coordinates are the centres of the footprints, not the lower edges
     // of the image. The book touches the table at its two front feet.
     const [x, y] = tableCenters[i];
-    const [width, contact] = {
-      grimoire: [118, 0.945],
-      lamp: [92, 0.915],
-      plant: [101, 0.94],
-    }[it.shape];
+    const [width, contact] = tableFootprints[it.shape];
     const horizon = 395;
     const w = (width * (y - horizon)) / (tableCenters[1][1] - horizon);
     const h = (w * it.height) / it.width;

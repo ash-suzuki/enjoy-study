@@ -214,7 +214,11 @@ function checkPack(pack, saved = false) {
       );
       const h = Math.round((it.display_width * v.height) / v.width);
       requireValid(
-        equip ? v.width === 1024 && v.height === 1536 : h >= 1 && h <= 1200,
+        equip
+          ? (v.width === 1024 && v.height === 1536) ||
+              (pack.template_id === "hero-v2" &&
+                v.width === 512 && v.height === 768)
+          : h >= 1 && h <= 1200,
         "画像[がぞう]の 大[おお]きさを 確認[かくにん]してね。",
       );
     }

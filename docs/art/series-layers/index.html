@@ -7,7 +7,7 @@
 * {box-sizing:border-box}
 :root {font-family:system-ui,"Noto Sans CJK JP",sans-serif;color:#413553;background:#f6f3f9}
 body {margin:0;min-height:100svh;display:grid;place-items:center;padding:12px}
-main {width:min(100%,1090px);display:grid;grid-template-columns:minmax(0,1fr) min(53%,488px);gap:24px;align-items:center}
+main {width:min(100%,1230px);display:grid;grid-template-columns:minmax(0,1fr) min(56%,620px);gap:24px;align-items:center}
 figure {position:relative;display:grid;place-items:center;margin:0;height:min(980px,calc(100svh - 26px));
   background:#fff;box-shadow:0 4px 24px #36153c0c;border:1px solid #e2dbe8;border-radius:22px;overflow:hidden}
 figure.check {background:conic-gradient(#f1edf4 25%,#fff 0 50%,#f1edf4 0 75%,#fff 0) 0 0/24px 24px}
@@ -19,7 +19,7 @@ figcaption {position:absolute;left:12px;top:12px;padding:6px 12px;font-size:13px
 h1 {font:600 26px/1.5 "Noto Serif CJK JP",serif;letter-spacing:.1em;margin:0 0 8px}
 h1::before {content:"✦";color:#ac761e;margin-right:.38em}
 p {font-size:14px;margin:0 0 22px;line-height:1.65;color:#6a607a}
-#wardrobe {display:grid;grid-template-columns:56px repeat(5,minmax(0,1fr));gap:7px;align-items:center}
+#wardrobe {display:grid;grid-template-columns:56px repeat(7,minmax(0,1fr));gap:7px;align-items:center}
 strong {font-size:14px;text-align:center}
 button {font:inherit;color:inherit;cursor:pointer;touch-action:manipulation;position:relative;display:grid;
   place-items:center;background:white;border:1px solid #ded9e4;border-radius:12px;padding:0;min-width:0}
@@ -40,7 +40,7 @@ nav button {height:44px;flex:1;white-space:nowrap;font-weight:600;font-size:14px
 nav button[aria-pressed=true] {background:#55476d;color:white;border-color:#55476d}
 @media(max-width:850px),(max-height:600px) {
  main {gap:10px}
- #wardrobe {grid-template-columns:45px 1fr 1fr 1fr 1.16fr 1fr;gap:4px}
+ #wardrobe {grid-template-columns:38px repeat(7,minmax(0,1fr));gap:4px}
  #wardrobe button[data-layer=all],strong {font-size:clamp(10px,1.42vw,13px)}
  nav button {font-size:12px}
 }
@@ -48,7 +48,7 @@ nav button[aria-pressed=true] {background:#55476d;color:white;border-color:#5547
  body {padding:6px}
  main {grid-template-columns:1fr;max-width:510px;gap:7px}
  h1,p {display:none}
- #wardrobe {grid-template-columns:42px 1fr 1fr 1fr 1.16fr 1fr;--cell:clamp(43px,6.8svh,64px)}
+ #wardrobe {grid-template-columns:36px repeat(7,minmax(0,1fr));--cell:clamp(43px,6.8svh,64px)}
  #wardrobe button,#wardrobe button[data-layer=all] {height:var(--cell);margin:0;border-radius:9px}
  #wardrobe button[data-layer=all] {font-size:clamp(10px,2.85vw,14px)}
  strong {font-size:12px}
@@ -68,15 +68,21 @@ nav button[aria-pressed=true] {background:#55476d;color:white;border-color:#5547
  nav {margin-top:6px}
  nav button {height:38px;font-size:11px}
 }
+@media(max-width:1060px) {
+ #wardrobe {gap:3px;grid-template-columns:36px repeat(7,minmax(0,1fr))}
+ #wardrobe button[data-layer=all] {font-size:0}
+ #wardrobe button[data-layer=all]::after {content:attr(data-short);font-size:clamp(10px,2.9vw,13px)}
+ #wardrobe strong {font-size:11px}
+}
 </style>
 <main>
   <figure>
-    <canvas width="1024" height="1536" aria-label="試着中の全身絵"></canvas>
+    <canvas width="512" height="768" aria-label="試着中の全身絵"></canvas>
     <figcaption aria-live="polite">読み込み中</figcaption>
   </figure>
   <section aria-label="着せ替え">
     <h1>衣装の試着室</h1>
-    <p>一番上の名前で一式を着替えられます。<br>下の絵で部位を交換し、同じ絵をもう一度押すと外せます。</p>
+    <p>「30問」は学園の郵便屋さん、「1万問」は星空の女王です。<br>下の絵で部位を交換し、同じ絵をもう一度押すと外せます。</p>
     <div id="wardrobe"></div>
     <nav aria-label="素体と背景">
       <button id="off">○ 素体</button>
@@ -93,7 +99,9 @@ const sets = {
   cute: ["キュート", "#a33159", "#ffeaf1"],
   cool: ["クール", "#304982", "#e6efff"],
   natural: ["ナチュラル", "#21644e", "#e0f5ea"],
-  pop: ["ポップ", "#a14b0d", "#fff0ce"]
+  pop: ["ポップ", "#a14b0d", "#fff0ce"],
+  scholar: ["30問", "#8f4142", "#f9e6db"],
+  regalia: ["1万問", "#664697", "#ede6ff"]
 };
 const labels = {all:"一式",head:"髪飾り",outfit:"衣装",wrist:"腕飾り",shoes:"足元"};
 const order = ["shoes","outfit","wrist","head"];
@@ -102,16 +110,16 @@ const figure = document.querySelector("figure");
 const caption = document.querySelector("figcaption");
 const screenCanvas = figure.querySelector("canvas");
 const full = document.createElement("canvas");
-full.width = 1024;
-full.height = 1536;
+full.width = screenCanvas.width;
+full.height = screenCanvas.height;
 const ctx = full.getContext("2d");
 const images = {};
 const worn = {};
 function display() {
   // 小さい表示でもレースや鎖を滑らかに縮小する。
   const scale = Math.min(1, devicePixelRatio * screenCanvas.clientHeight / full.height);
-  screenCanvas.width = 2 * Math.round(512 * scale);
-  screenCanvas.height = 3 * Math.round(512 * scale);
+  screenCanvas.width = 2 * Math.round(full.width / 2 * scale);
+  screenCanvas.height = 3 * Math.round(full.width / 2 * scale);
   const surface = screenCanvas.getContext("2d");
   surface.imageSmoothingQuality = "high";
   surface.drawImage(full,0,0,screenCanvas.width,screenCanvas.height);
@@ -119,12 +127,14 @@ function display() {
 function load(set, part) {
   const key = set + "/" + part;
   const img = new Image();
-  img.src = embedded[key] || (set === "neutral" ? "../neutral-layers" : set) + "/" + part + ".png";
+  const dir = set === "neutral" ? "../neutral-layers" :
+    ["scholar","regalia"].includes(set) ? "../prize-layers/" + set : set;
+  img.src = embedded[key] || dir + "/" + part + ".png";
   images[key] = img;
   return img.decode();
 }
 function draw() {
-  ctx.clearRect(0,0,1024,1536);
+  ctx.clearRect(0,0,full.width,full.height);
   ctx.drawImage(images["neutral/base"],0,0);
   for (const part of order) {
     if (worn[part]) ctx.drawImage(images[worn[part] + "/" + part],0,0);
@@ -147,13 +157,15 @@ function thumbnail(set,part) {
   const frame = {
     head: {
       neutral: [546,65,114], cute: [494,12,235], cool: [480,0,198],
-      natural: [452,0,318], pop: [501,0,177]
+      natural: [452,0,318], pop: [501,0,177],
+      scholar: [513,12,190], regalia: [497,0,220]
     }[set],
     outfit: [163, set === "cute" ? 258 : 240, 700],
-    wrist: set === "neutral" ? [278,676,80] : [213,613,181],
+    wrist: ["neutral","scholar"].includes(set) ? [278,676,80] : [213,613,181],
     shoes: [272,1050,478]
   };
-  const [x,y,w] = frame[part];
+  // 原画のガイド座標を現在の画像の画素数に換算する。
+  const [x,y,w] = frame[part].map(value => value * full.width / 1024);
   const icon = document.createElement("canvas");
   icon.width = icon.height = 170;
   icon.setAttribute("aria-hidden","true");
@@ -175,7 +187,10 @@ async function start() {
       button.style.setProperty("--ink",ink);
       button.style.setProperty("--tint",tint);
       button.setAttribute("aria-label",name + "の" + title);
-      if (part === "all") button.textContent = name;
+      if (part === "all") {
+        button.textContent = name;
+        button.dataset.short = {neutral:"初期",cute:"赤",cool:"青",natural:"緑",pop:"黄"}[set] || name;
+      }
       else button.append(thumbnail(set,part));
       button.onclick = () => {
         if (part === "all") return wear(set);
@@ -187,15 +202,16 @@ async function start() {
   }
   document.getElementById("off").onclick = () => wear(null);
   const backgrounds = document.querySelectorAll("[data-bg]");
-  if (embedded.room) document.querySelector("[data-bg=room]").hidden = false;
+  const room = embedded.room || "../../../assets/room/room.webp";
+  document.querySelector("[data-bg=room]").hidden = false;
   for (const button of backgrounds) {
     button.onclick = () => {
       figure.className = button.dataset.bg;
-      figure.style.backgroundImage = figure.className === "room" ? "url(" + embedded.room + ")" : "";
+      figure.style.backgroundImage = figure.className === "room" ? "url(" + room + ")" : "";
       for (const b of backgrounds) b.setAttribute("aria-pressed",String(b === button));
     };
   }
-  wear("cute");
+  wear("scholar");
   new ResizeObserver(display).observe(screenCanvas);
 }
 start().catch(() => { caption.textContent = "画像を読み込めません。フォルダーの配置をご確認ください。"; });

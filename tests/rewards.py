@@ -87,9 +87,9 @@ with sync_playwright() as pw:
     page.locator("summary").first.tap()
     assert page.locator(".prize").first.locator(".jewel").count() == 4
     assert "個" in page.locator(".prize").first.inner_text()
-    # All seven marks reflect the current total, including the last completed goal.
+    # Track-specific marks reflect the current total, including the last completed goal.
     assert page.evaluate("""()=>[...document.querySelectorAll('.awards details')].every((group,i)=>{
-        const total=p.stats[i], goals=group.querySelectorAll('.goal');
+        const marks=marksFor(i), total=p.stats[i], goals=group.querySelectorAll('.goal');
         const done=marks.filter(n=>n<=total).length;
         return goals.length===marks.length &&
           group.querySelectorAll('.award-stamps svg').length===done &&
@@ -112,10 +112,10 @@ with sync_playwright() as pw:
           .every(el=>el.scrollWidth<=el.clientWidth+1)"""),width
     assert page.evaluate("""()=>{
       const old=p.stats[0];
-      p.stats[0]=1000;
+      p.stats[0]=10000;
       awards();
       p.stats[0]=old;
-      return document.querySelectorAll('.awards details:first-of-type .achieved').length===7 &&
+      return document.querySelectorAll('.awards details:first-of-type .achieved').length===8 &&
              !document.querySelector('.awards details:first-of-type progress');
     }""")
     click("home")

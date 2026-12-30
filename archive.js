@@ -206,7 +206,7 @@ async function portableBackup(personal) {
   const manifest = {
     format_version: 1,
     app: "manabi-ai",
-    app_version: 3,
+    app_version: 4,
     lesson_version: 1,
     created: new Date().toISOString(),
     previous: !!before,
@@ -234,6 +234,10 @@ async function portableBackup(personal) {
   );
   noteBackup(personal);
 }
+// Version 3 shipped before the new decorative and prize sprite groups.
+const v3StageFiles = stageFiles.filter(
+  (path) => !/^assets\/room\/(decor|prize)-/.test(path),
+);
 async function readArchive(file) {
   // Own exports use STORE. Reject compressed/duplicate entries before extraction.
   const paths = new Set();
@@ -262,11 +266,13 @@ async function readArchive(file) {
   requireValid(
     manifest.format_version === 1 &&
       manifest.app === "manabi-ai" &&
-      [2, 3].includes(manifest.app_version) &&
+      [2, 3, 4].includes(manifest.app_version) &&
       manifest.lesson_version === 1 &&
       manifest.previous === !!files["restore-before.json"],
   );
-  const expected = manifest.app_version === 2 ? oldStageFiles : stageFiles;
+  const expected = { 2: oldStageFiles, 3: v3StageFiles, 4: stageFiles }[
+    manifest.app_version
+  ];
   for (const name of paths)
     if (name.startsWith("assets/room/")) requireValid(expected.includes(name));
   paths.delete("manifest.json");
@@ -367,10 +373,10 @@ function validateLedger(u) {
   for (const log of u.log) {
     const earned = zeros();
     for (const id of log.badges) {
-      requireValid(!badges.has(id) && /^(?:[0-9]|1[012])-[0-6]$/.test(id));
+      requireValid(!badges.has(id) && validBadge(id));
       badges.add(id);
       const [axis, j] = id.split("-").map(Number);
-      requireValid(u.stats[axis] >= marks[j]);
+      requireValid(u.stats[axis] >= marksFor(axis)[j]);
       const { amount } = prize(axis, j);
       earned.forEach((n, k) => (earned[k] = n + amount));
     }

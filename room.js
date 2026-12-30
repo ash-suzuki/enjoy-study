@@ -234,8 +234,24 @@ function wardrobePanel() {
         '" class="garment series-1">' +
         sym("close") +
         "なし</button>";
+  const previous = extras.filter((it) => it.oldAward);
+  const oldList = previous.length
+    ? '<details class="old-garments"' +
+      (previous.some((it) => it.id === draft[kind]) ? " open" : "") +
+      "><summary>" +
+      jp("以前[いぜん]の 限定品[げんていひん]") +
+      "</summary><div>" +
+      previous.map(card).join("") +
+      "</div></details>"
+    : "";
   return goodsPanel(
-    basic.map(card).join("") + none + extras.map(card).join(""),
+    basic.map(card).join("") +
+      none +
+      extras
+        .filter((it) => !it.oldAward)
+        .map(card)
+        .join("") +
+      oldList,
     "garments",
   );
 }
@@ -261,11 +277,9 @@ function cardsFor(tab, kind) {
             ? -1
             : it.variant
               ? 30
-              : it.shape
-                ? 6 + Object.keys(itemPrices).indexOf(it.shape)
-                : it.kind === "wand"
-                  ? 4
-                  : wardrobeOrder.indexOf(it.kind);
+              : it.width
+                ? 4 + itemOrder.indexOf(it.shape || it.kind)
+                : wardrobeOrder.indexOf(it.kind);
       return rank(a) - rank(b);
     });
 }
@@ -1051,20 +1065,10 @@ document.addEventListener("keydown", (e) => {
 let prizeCatalog;
 function prizeArt(axis, mark) {
   prizeCatalog ??= coreCatalog();
-  const first = prizeCatalog.has([axis, mark, 0, 0].join("-")) ? 0 : 1;
   return (
     '<span class="prize-art">' +
-    series
-      .map((_, i) => {
-        const item = prizeCatalog.get([axis, mark, i, first].join("-"));
-        return (
-          '<span class="tile series' +
-          i +
-          '">' +
-          itemArt(item, true) +
-          "</span>"
-        );
-      })
+    prize(axis, mark)
+      .ids.map((id) => tile(prizeCatalog.get(id)))
       .join("") +
     "</span>"
   );

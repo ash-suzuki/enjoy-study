@@ -1,4 +1,4 @@
-"""無属性の制服の暗い輪郭を測る。元画像は読み取り専用。"""
+"""制服の暗い輪郭、または足元の透過素材から履き口の高さを測る。元画像は読み取り専用。"""
 
 import argparse
 from pathlib import Path
@@ -16,6 +16,14 @@ CURVES = [
     ("裾", 512, 188, 820.46, 24.54, 5),
     ("靴下・画面左", 428, 44, 1142.31, 12.69, 4),
     ("靴下・画面右", 590, 44, 1142.31, 12.69, 4),
+]
+
+# 分割後の制服。腰帯と履き口は新しい絵の輪郭を基準にする。
+LAYER_CURVES = [
+    ("腰帯", 257, 37, 272, 3, 3),
+    ("裾", 256, 94, 410, 12, 4),
+    ("靴下・画面左", 214, 24, 570, 6, 3),
+    ("靴下・画面右", 295, 24, 570, 6, 3),
 ]
 
 
@@ -39,16 +47,44 @@ def measure(gray, cx, radius, side, drop, search):
     return fit[0] + fit[2], fit[2], rms
 
 
+def measure_socks(path):
+    # 銀の縁や刺繍は暗線を探すと内側の柄を拾うので、足元単体の外周を使う。
+    with Image.open(path) as image:
+        if image.size != (512, 768) or "A" not in image.getbands():
+            raise ValueError(f"{path} は透過チャンネルのある 512 × 768 の画像にしてください。")
+        visible = np.asarray(image.getchannel("A")) >= 128
+    results = []
+    for side, start, end, center in [("左", 0, 256, 214), ("右", 256, 512, 295)]:
+        rows = np.flatnonzero(visible[:, start:end].any(axis=1))
+        front = np.flatnonzero(visible[:, center])
+        if not rows.size or not front.size:
+            raise ValueError(f"{path} の画面{side}に履き口が見つかりません。")
+        results.append(f"{side}　上端 {rows[0]}　中央 {front[0]}　落差 {front[0] - rows[0]} px")
+    print(path.parent.name, *results, sep="　")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("png", type=Path, nargs="?", default=DEFAULT)
+    parser.add_argument("png", type=Path, nargs="?")
+    parser.add_argument("--socks", action="store_true", help="足元の透過PNGを測る。省略時は全衣装")
     args = parser.parse_args()
-    with Image.open(args.png) as image:
-        if image.size != (1024, 1536):
-            parser.error("1024 × 1536 px の全身絵を指定してください。")
+    if args.socks:
+        paths = [args.png] if args.png else sorted(DEFAULT.parent.rglob("shoes.png"))
+        if not paths:
+            parser.error("足元の画像が見つかりません。")
+        for path in paths:
+            try:
+                measure_socks(path)
+            except ValueError as error:
+                parser.error(str(error))
+        return
+    with Image.open(args.png or DEFAULT) as image:
+        if image.size not in ((512, 768), (1024, 1536)):
+            parser.error("512 × 768 または 1024 × 1536 px の全身絵を指定してください。")
+        curves = LAYER_CURVES if image.width == 512 else CURVES
         pixels = np.asarray(image.convert("RGBA"), dtype=float)
     gray = 255 + (pixels[:, :, :3].mean(axis=2) - 255) * pixels[:, :, 3] / 255
-    for name, *geometry in CURVES:
+    for name, *geometry in curves:
         try:
             center, drop, rms = measure(gray, *geometry)
         except ValueError as error:

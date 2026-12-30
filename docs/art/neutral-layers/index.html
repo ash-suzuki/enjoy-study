@@ -62,7 +62,7 @@ p {margin:12px 0 0;font-size:13px;color:#675f78;line-height:1.75}
 </style>
 <main>
   <figure>
-    <canvas width="1024" height="1536" aria-label="無属性の制服の着せ替え見本"></canvas>
+    <canvas width="512" height="768" aria-label="無属性の制服の着せ替え見本"></canvas>
     <figcaption aria-live="polite">読み込み中</figcaption>
   </figure>
   <section>
@@ -106,8 +106,8 @@ function show(compare = false) {
   press(original, compare);
   original.lastChild.textContent = compare ? " 合成に戻る" : " 原画を見る";
   const active = pieceButtons.filter(enabled).map(b => b.dataset.layer);
-  ctx.clearRect(0, 0, 1024, 1536);
-  if (compare) ctx.drawImage(images.original, 0, 0);
+  ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+  if (compare) ctx.drawImage(images.original, 0, 0, ctx.canvas.width, ctx.canvas.height);
   else {
     ctx.drawImage(images.base, 0, 0);
     for (const name of ["shoes", "outfit", "wrist", "head"]) {
