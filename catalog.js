@@ -256,8 +256,8 @@ function coreCatalog(owned = []) {
         const it = add(ids[j], -1, slot, giftPartNames[stem][slot], "award");
         it.src = artFile("prize-" + stem + "-" + slot);
         if (slot === "head")
-          it.crop = stem === "scholar" ? [513, 12, 190] : [497, 0, 220];
-        if (slot === "wrist" && stem === "regalia") it.crop = [213, 613, 181];
+          it.crop = stem === "scholar" ? [485, 0, 186] : [498, 0, 216];
+        if (slot === "wrist" && stem === "regalia") it.crop = [130, 585, 236];
       });
       continue;
     }

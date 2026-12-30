@@ -221,6 +221,35 @@ with sync_playwright() as pw:
     }""")
     click("room")
     assert page.locator(".room-dock img").count() == 3 and not page.locator(".wardrobe").count()
+    # 縦長の画面で、腕飾りの先が部屋や商品画像の左端から切れないこと。
+    page.set_viewport_size({"width": 360, "height": 880})
+    page.evaluate("new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done)))")
+    assert page.evaluate("""async () => {
+        const hero = document.querySelector(".hero").getBoundingClientRect();
+        const canvas = document.createElement("canvas");
+        const ctx = canvas.getContext("2d", {willReadFrequently:true});
+        const holder = document.createElement("div");
+        const wrists = [...studio.all.values()].filter(it => !it.disabled && it.kind === "wrist");
+        for (const it of wrists) {
+            holder.innerHTML = itemArt(it, true);
+            const img = holder.querySelector("img");
+            await img.decode();
+            const w = canvas.width = img.naturalWidth, h = canvas.height = img.naturalHeight;
+            ctx.drawImage(img, 0, 0);
+            const pixels = ctx.getImageData(0, 0, w, h).data;
+            const size = w * 100 / parseFloat(img.style.width);
+            const left = -parseFloat(img.style.left) * size / 100;
+            const top = -parseFloat(img.style.top) * size / 100;
+            for (let i = 0; i < w*h; i++) {
+                if (pixels[4*i+3] < 128) continue;
+                const x = i%w, y = Math.floor(i/w);
+                if (hero.left + x * hero.width / w < 0 ||
+                    x < left || x >= left + size || y < top || y >= top + size) return false;
+            }
+        }
+        return wrists.length === 7;
+    }""")
+    page.set_viewport_size({"width": 390, "height": 844})
     assert page.evaluate("""async () => {
         await Promise.all([...document.querySelectorAll('.room-dock img')].map(img=>img.decode()));
         const all=cardsFor("shop","all");

@@ -517,7 +517,8 @@ function layoutRoom() {
     scale = Math.max(bottom / 1200, free.width / 1600);
     x = cx - 800 * scale;
     y = (bottom - 1200 * scale) * 0.9;
-    const height = Math.min(free.height * 0.96, free.width * 2.12);
+    // 512 × 768 の中央から左右216pxを確保し、腕飾りのリボンまで収める。
+    const height = Math.min(free.height * 0.96, free.width * (768 / 432));
     Object.assign(stage.querySelector(".hero").style, {
       width: (height * 2) / 3 + "px",
       height: height + "px",
