@@ -581,13 +581,13 @@ dialog .jewels span {
   left: -98%;
   object-fit: fill;
 }
-/* The shaft passes through the opening, behind the near half of the rim. */
+/* 杖の手前に重ねる縁。160×116 の台座で穴の左右は x=65,95、手前中央は y=12。 */
 .fixture.stand .staff + img {
   position: absolute;
   inset: 0;
   clip-path: polygon(
-    0 6%, 43% 6%, 45% 7.5%, 50% 8.25%, 55% 7.5%, 58% 6%,
-    100% 6%, 100% 100%, 0 100%
+    0 6.5%, 40.6% 6.5%, 42.5% 8.5%, 46% 9.5%, 50% 10%,
+    54% 9.5%, 57.5% 8.5%, 59.4% 6.5%, 100% 6.5%, 100% 100%, 0 100%
   );
 }
 .stage.zoomed {
